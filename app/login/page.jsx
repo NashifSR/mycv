@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { ArrowRight, Check, ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ShieldCheck,
+  Sparkles,
+  Loader2,
+} from "lucide-react";
 import useAuth from "@/Auth/hooks/useAuth";
 
 const LoginPage = () => {
@@ -52,18 +58,18 @@ const LoginPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-zinc-950">
+    <main className="min-h-screen bg-brand-dark">
       <div className="grid min-h-screen lg:grid-cols-2">
         {/* =====================================================
-            LEFT SIDE — BRAND
+            LEFT SIDE — BRAND PANEL
         ===================================================== */}
         <section className="relative hidden overflow-hidden lg:flex">
-          {/* Background */}
-          <div className="absolute inset-0 bg-zinc-950" />
-          <div className="absolute -left-32 -top-32 h-[500px] w-[500px] rounded-full bg-blue-600/20 blur-[120px]" />
-          <div className="absolute -bottom-32 -right-32 h-[500px] w-[500px] rounded-full bg-violet-600/20 blur-[120px]" />
+          {/* Background & Glows */}
+          <div className="absolute inset-0 bg-brand-dark" />
+          <div className="absolute -left-32 -top-32 h-[500px] w-[500px] rounded-full bg-brand-primary/20 blur-[120px]" />
+          <div className="absolute -bottom-32 -right-32 h-[500px] w-[500px] rounded-full bg-brand-accent/20 blur-[120px]" />
 
-          {/* Grid */}
+          {/* Grid pattern overlay */}
           <div
             className="absolute inset-0 opacity-[0.06]"
             style={{
@@ -76,90 +82,90 @@ const LoginPage = () => {
           <div className="relative z-10 flex w-full flex-col justify-between p-12 xl:p-16">
             {/* Logo */}
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sm font-black text-zinc-950">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sm font-black text-brand-dark shadow-sm">
                 U
               </div>
               <span className="text-lg font-bold tracking-tight text-white">
-                Universal
+                Universal LMS
               </span>
             </div>
 
             {/* Main Copy */}
             <div className="max-w-lg">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur">
-                <Sparkles size={13} />
-                Universal SaaS Boilerplate
+                <Sparkles size={13} className="text-brand-accent" />
+                AI-Assisted Assessment & Training Platform
               </div>
 
               <h2 className="text-4xl font-bold leading-tight tracking-tight text-white xl:text-5xl">
-                Build faster.
+                Rigorous training.
                 <br />
-                <span className="text-zinc-500">Launch sooner.</span>
+                <span className="text-brand-muted">Automated insight.</span>
               </h2>
 
               <p className="mt-5 max-w-md text-sm leading-6 text-zinc-400">
-                A clean foundation for building modern applications,
-                dashboards, SaaS platforms, and client projects.
+                Deploy structured MCQ testing, interactive matching exercises,
+                and human-in-the-loop AI written evaluations.
               </p>
 
               {/* Features */}
               <div className="mt-8 space-y-3">
-                <Feature text="Authentication ready" />
-                <Feature text="Modern dashboard foundation" />
-                <Feature text="Built for customization" />
+                <Feature text="Advanced MCQ & Matching Engines" />
+                <Feature text="AI-assisted written test grading" />
+                <Feature text="Institutional gradebook & rosters" />
               </div>
             </div>
 
-            {/* Bottom */}
-            <div className="flex items-center gap-2 text-xs text-zinc-600">
-              <ShieldCheck size={14} />
+            {/* Bottom Footer */}
+            <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <ShieldCheck size={14} className="text-brand-primary" />
               Secure authentication powered by Firebase
             </div>
           </div>
         </section>
 
         {/* =====================================================
-            RIGHT SIDE — LOGIN
+            RIGHT SIDE — LOGIN FORM
         ===================================================== */}
-        <section className="relative flex min-h-screen items-center justify-center bg-zinc-50 px-5 py-12">
+        <section className="relative flex min-h-screen items-center justify-center bg-brand-bg px-5 py-12">
           {/* Mobile Logo */}
           <div className="absolute left-5 top-6 flex items-center gap-2 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-950 text-xs font-black text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-dark text-xs font-black text-white">
               U
             </div>
-            <span className="font-bold text-zinc-900">Universal</span>
+            <span className="font-bold text-brand-dark">Universal LMS</span>
           </div>
 
           <div className="w-full max-w-md">
             {/* Heading */}
             <div className="mb-8">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-blue-600">
-                Welcome back
+              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-brand-primary">
+                Portal Access
               </p>
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-950">
+              <h1 className="text-3xl font-bold tracking-tight text-brand-dark">
                 Sign in to your account
               </h1>
-              <p className="mt-2 text-sm leading-6 text-zinc-500">
-                Enter your credentials below to continue.
+              <p className="mt-2 text-sm leading-6 text-brand-muted">
+                Enter your institutional credentials below to continue.
               </p>
             </div>
 
-            {/* Error */}
+            {/* Error Message */}
             {error && (
-              <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+              <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 shadow-sm">
                 <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-red-500" />
                 <span>{error}</span>
               </div>
             )}
 
             {/* Form Card */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.12)] sm:p-7">
+            <div className="rounded-2xl border border-brand-border bg-brand-card p-6 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.08)] sm:p-7">
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                {/* Email */}
+                {/* Email Field */}
                 <div>
                   <label
                     htmlFor="email"
-                    className="mb-2 block text-sm font-medium text-zinc-800"
+                    className="mb-2 block text-sm font-medium text-brand-dark"
                   >
                     Email address
                   </label>
@@ -168,14 +174,14 @@ const LoginPage = () => {
                     type="email"
                     disabled={isLoading}
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="you@institution.edu"
                     {...register("email", {
                       required: "Email is required",
                     })}
-                    className={`h-11 w-full rounded-xl border bg-zinc-50 px-3.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:bg-white focus:ring-4 disabled:opacity-60 ${
+                    className={`h-11 w-full rounded-xl border bg-brand-bg px-3.5 text-sm text-brand-dark outline-none transition placeholder:text-brand-muted focus:bg-white focus:ring-4 disabled:opacity-60 ${
                       errors.email
                         ? "border-red-300 focus:border-red-500 focus:ring-red-100"
-                        : "border-zinc-200 focus:border-zinc-900 focus:ring-zinc-100"
+                        : "border-brand-border focus:border-brand-primary focus:ring-brand-primary/10"
                     }`}
                   />
                   {errors.email && (
@@ -185,18 +191,18 @@ const LoginPage = () => {
                   )}
                 </div>
 
-                {/* Password */}
+                {/* Password Field */}
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <label
                       htmlFor="password"
-                      className="text-sm font-medium text-zinc-800"
+                      className="text-sm font-medium text-brand-dark"
                     >
                       Password
                     </label>
                     <Link
                       href="/login/forgot-password"
-                      className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                      className="text-xs font-semibold text-brand-primary hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -210,10 +216,10 @@ const LoginPage = () => {
                     {...register("password", {
                       required: "Password is required",
                     })}
-                    className={`h-11 w-full rounded-xl border bg-zinc-50 px-3.5 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:bg-white focus:ring-4 disabled:opacity-60 ${
+                    className={`h-11 w-full rounded-xl border bg-brand-bg px-3.5 text-sm text-brand-dark outline-none transition placeholder:text-brand-muted focus:bg-white focus:ring-4 disabled:opacity-60 ${
                       errors.password
                         ? "border-red-300 focus:border-red-500 focus:ring-red-100"
-                        : "border-zinc-200 focus:border-zinc-900 focus:ring-zinc-100"
+                        : "border-brand-border focus:border-brand-primary focus:ring-brand-primary/10"
                     }`}
                   />
                   {errors.password && (
@@ -223,11 +229,11 @@ const LoginPage = () => {
                   )}
                 </div>
 
-                {/* Submit */}
+                {/* Submit Button */}
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="group flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-dark text-sm font-semibold text-white shadow-md transition hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? (
                     <>
@@ -248,22 +254,25 @@ const LoginPage = () => {
 
               {/* Divider */}
               <div className="my-6 flex items-center gap-3">
-                <div className="h-px flex-1 bg-zinc-200" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="h-px flex-1 bg-brand-border" />
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-muted">
                   Or continue with
                 </span>
-                <div className="h-px flex-1 bg-zinc-200" />
+                <div className="h-px flex-1 bg-brand-border" />
               </div>
 
-              {/* Google */}
+              {/* Google Button */}
               <button
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
-                className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-card text-sm font-semibold text-brand-dark shadow-sm transition hover:border-brand-muted/40 hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isGoogleLoading ? (
-                  <Loader2 size={16} className="animate-spin text-zinc-500" />
+                  <Loader2
+                    size={16}
+                    className="animate-spin text-brand-muted"
+                  />
                 ) : (
                   <GoogleIcon />
                 )}
@@ -271,19 +280,19 @@ const LoginPage = () => {
               </button>
             </div>
 
-            {/* Register */}
-            <p className="mt-6 text-center text-sm text-zinc-500">
+            {/* Register Link */}
+            <p className="mt-6 text-center text-sm text-brand-muted">
               Don&apos;t have an account?{" "}
               <Link
                 href="/login/registerPage"
-                className="font-semibold text-zinc-950 hover:underline"
+                className="font-semibold text-brand-dark hover:underline"
               >
                 Create an account
               </Link>
             </p>
 
             {/* Footer */}
-            <p className="mt-8 text-center text-xs text-zinc-400">
+            <p className="mt-8 text-center text-xs text-brand-muted">
               By continuing, you agree to our Terms and Privacy Policy.
             </p>
           </div>
@@ -294,14 +303,14 @@ const LoginPage = () => {
 };
 
 // ============================================================
-// FEATURE
+// FEATURE ITEM
 // ============================================================
 
 const Feature = ({ text }) => {
   return (
-    <div className="flex items-center gap-3 text-sm text-zinc-400">
+    <div className="flex items-center gap-3 text-sm text-zinc-300">
       <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10">
-        <Check size={11} className="text-white" />
+        <Check size={11} className="text-brand-accent" />
       </div>
       {text}
     </div>
@@ -314,12 +323,7 @@ const Feature = ({ text }) => {
 
 const GoogleIcon = () => {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M21.35 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.23a4.47 4.47 0 0 1-1.94 2.93v2.44h3.14c1.84-1.69 2.92-4.18 2.92-7.2Z"

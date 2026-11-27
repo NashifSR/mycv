@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import axios from "axios";
-
-// Toggle between local and production endpoint here:
-// const API_URL = "http://localhost:5000/api/payment/init";
-const API_URL = "https://myunifiedserver.onrender.com/api/payment/init";
+import { PAYMENT_INIT_URL, getAuthHeaders } from "./config";
 
 const usePayment = () => {
   const [loading, setLoading] = useState(false);
@@ -20,10 +17,15 @@ const usePayment = () => {
       setLoading(true);
       setError(null);
 
-      const response = await axios.post(API_URL, {
-        items,
-        customer,
-      });
+      const headers = await getAuthHeaders();
+      const response = await axios.post(
+        PAYMENT_INIT_URL,
+        {
+          items,
+          customer,
+        },
+        { headers }
+      );
 
       return response.data;
     } catch (err) {

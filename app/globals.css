@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
 :root {
+  /* Brand Palette (HEX format works directly in v4 @theme) */
+  --brand-primary: #1d4ed8;       /* Deep Navy / Royal Blue */
+  --brand-accent: #e11d48;        /* Rose Red Accent */
+  --brand-dark: #020617;          /* Rich Slate Dark */
+  --brand-dark-hover: #0f172a;    /* Slate Dark Hover */
+  --brand-bg: #f8fafc;            /* Cool Light Background */
+  --brand-card: #ffffff;          /* Pure White Card */
+  --brand-border: #e2e8f0;        /* Slate Border */
+  --brand-muted: #64748b;         /* Muted Text */
+
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -10,6 +20,16 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Map LMS Brand Token utilities for Tailwind v4 */
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-dark-hover: var(--brand-dark-hover);
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-card: var(--brand-card);
+  --color-brand-border: var(--brand-border);
+  --color-brand-muted: var(--brand-muted);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,5 +42,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }

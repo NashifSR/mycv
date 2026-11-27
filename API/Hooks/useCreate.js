@@ -3,12 +3,12 @@
 import { useCallback } from "react";
 import useAssets from "../useAssets";
 
-const useCreate = () => {
+const useCreate = (options = {}) => {
     const {
         createAsset,
         loading,
         error,
-    } = useAssets();
+    } = useAssets(options);
 
     const create = useCallback(
         async ({

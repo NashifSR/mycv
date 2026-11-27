@@ -1,24 +1,30 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
+
 import {
   User,
   Mail,
   Phone,
-  Building2,
   ShieldCheck,
   Edit3,
   Plus,
   Loader2,
   AlertCircle,
   RefreshCw,
-  Globe,
   Key,
-  BadgeCheck,
-  CreditCard,
-  Layers,
   Image as ImageIcon,
+  CalendarDays,
+  FileText,
+  MapPin,
+  GraduationCap,
+  Briefcase,
+  Award,
+  Heart,
+  Package,
+  ArrowRight,
 } from "lucide-react";
 
 import { auth } from "@/Auth/lib/firebase";
@@ -26,128 +32,212 @@ import useAssets from "@/API/useAssets";
 import UniversalDataCollectionTemplate from "@/API/ui/UniversalDataCollectionTemplate";
 
 /* ============================================================
-   MULTI-TENANT SAAS PROFILE FIELDS (WITH DIRECT IMAGE UPLOAD)
+   HELPERS
+============================================================ */
+
+const getImageUrl = (value) => {
+  if (!value) return "";
+
+  if (typeof value === "string") return value;
+
+  if (typeof value === "object") {
+    return (
+      value.secure_url ||
+      value.url ||
+      value.imageUrl ||
+      value.photoURL ||
+      value.src ||
+      ""
+    );
+  }
+
+  return "";
+};
+
+const formatDate = (value) => {
+  if (!value) return "Not provided";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString();
+};
+
+/* ============================================================
+   ROLE HELPERS
+
+   Role is read from user_profile.data.role.
+   No role means Guest.
+============================================================ */
+
+const ROLE_LABELS = {
+  super_admin: "Platform Owner",
+  institute_admin: "Institute Admin",
+  instructor: "Teacher",
+  student: "Student",
+  guest: "Guest",
+};
+
+const getUserRole = (profileData) => {
+  const role = profileData?.role;
+
+  if (!role || typeof role !== "string") {
+    return "guest";
+  }
+
+  return role.trim().toLowerCase() || "guest";
+};
+
+const getRoleLabel = (role) => {
+  if (ROLE_LABELS[role]) return ROLE_LABELS[role];
+
+  return role
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
+/* ============================================================
+   PRIMARY PROFILE FIELDS
+
+   Role is deliberately excluded.
+   Users cannot assign or edit their own role.
 ============================================================ */
 
 const PROFILE_FIELDS = [
   {
     name: "displayName",
-    label: "Account Admin Name",
+    label: "Full Name",
     type: "text",
-    placeholder: "e.g., Alex Johnson",
-    required: true,
-  },
-  {
-    name: "organizationName",
-    label: "Organization / Business Name",
-    type: "text",
-    placeholder: "e.g., OptiVista Digital or SpeedNet ISP",
+    placeholder: "Your full name",
     required: true,
   },
   {
     name: "phone",
-    label: "Primary Phone Number",
+    label: "Phone Number",
     type: "tel",
     placeholder: "+880 1700-000000",
-  },
-  {
-    name: "accountType",
-    label: "Business Vertical / Workspace Type",
-    type: "select",
-    options: [
-      { value: "individual", label: "Individual / Freelancer" },
-      { value: "business", label: "Commercial / General Business" },
-      { value: "isp", label: "ISP & Broadband Provider" },
-      { value: "tvet", label: "TVET / Training Institute" },
-      { value: "agency", label: "Digital Marketing / Tech Agency" },
-    ],
     required: true,
   },
   {
-    name: "currency",
-    label: "Default Billing Currency",
-    type: "select",
-    options: [
-      { value: "BDT", label: "BDT (৳) - Bangladeshi Taka" },
-      { value: "USD", label: "USD ($) - US Dollar" },
-      { value: "EUR", label: "EUR (€) - Euro" },
-    ],
-    required: true,
-  },
-  {
-    name: "website",
-    label: "Primary Website / Domain",
-    type: "url",
-    placeholder: "https://yourdomain.com",
-  },
-  {
-    name: "logoUrl",
-    label: "Workspace Logo / Profile Image",
-    type: "image", // Triggers direct file upload in UniversalDataCollectionTemplate
-    placeholder: "Upload company logo or profile picture",
-  },
-  {
-    name: "taxId",
-    label: "BIN / Tax Identification Number",
+    name: "dateOfBirth",
+    label: "Date of Birth",
     type: "text",
-    placeholder: "e.g., BIN-123456789",
+    placeholder: "DD/MM/YYYY",
+  },
+  {
+    name: "presentAddress",
+    label: "Present Address",
+    type: "textarea",
+    placeholder: "Your current residential address",
+  },
+  {
+    name: "permanentAddress",
+    label: "Permanent Address",
+    type: "textarea",
+    placeholder: "Your permanent address",
+  },
+  {
+    name: "highestEducation",
+    label: "Highest Education",
+    type: "text",
+    placeholder: "e.g. Bachelor's Degree",
+  },
+  {
+    name: "educationalInstitution",
+    label: "Educational Institution",
+    type: "text",
+    placeholder: "School, college or university",
+  },
+  {
+    name: "department",
+    label: "Department / Group",
+    type: "text",
+    placeholder: "e.g. Science, Commerce, Computer Technology",
+  },
+  {
+    name: "occupation",
+    label: "Current Occupation",
+    type: "text",
+    placeholder: "e.g. Student, Teacher, Freelancer",
+  },
+  {
+    name: "designation",
+    label: "Designation",
+    type: "text",
+    placeholder: "Your current job title (if applicable)",
+  },
+  {
+    name: "skills",
+    label: "Skills & Expertise",
+    type: "text",
+    placeholder: "e.g. Computer Operation, Graphic Design",
+  },
+  {
+    name: "interests",
+    label: "Interests",
+    type: "textarea",
+    placeholder: "What subjects or activities interest you?",
+  },
+  {
+    name: "bio",
+    label: "About Me",
+    type: "textarea",
+    placeholder: "Write a short introduction about yourself...",
+  },
+  {
+    name: "photoURL",
+    label: "Profile Photo",
+    type: "image",
+    placeholder: "Upload your profile picture",
+    accept: "image/*",
   },
 ];
 
 /* ============================================================
-   ACCOUNT TYPE BADGES
+   PROFILE AVATAR
 ============================================================ */
 
-const ACCOUNT_TYPE_MAP = {
-  individual: { label: "Individual", color: "bg-zinc-100 text-zinc-700 border-zinc-200" },
-  business: { label: "Business", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  isp: { label: "ISP Provider", color: "bg-blue-50 text-blue-700 border-blue-200" },
-  tvet: { label: "TVET Institute", color: "bg-amber-50 text-amber-700 border-amber-200" },
-  agency: { label: "Agency", color: "bg-purple-50 text-purple-700 border-purple-200" },
-};
-
-/* ============================================================
-   AVATAR / LOGO COMPONENT WITH FALLBACK
-============================================================ */
-
-const WorkspaceAvatar = ({ logoUrl, photoURL, name, email }) => {
+const ProfileAvatar = ({ photoURL, name, email }) => {
   const [imgError, setImgError] = useState(false);
 
-  const fallbackLetter = useMemo(() => {
-    return (name || email || "U").charAt(0).toUpperCase();
-  }, [name, email]);
+  useEffect(() => {
+    setImgError(false);
+  }, [photoURL]);
 
-  const activeImage = logoUrl || photoURL;
+  const fallbackLetter = (name || email || "U").charAt(0).toUpperCase();
 
-  if (activeImage && !imgError) {
+  if (photoURL && !imgError) {
     return (
-      <img
-        src={activeImage}
-        alt={name || "Workspace Avatar"}
-        referrerPolicy="no-referrer"
-        onError={() => setImgError(true)}
-        className="h-16 w-16 rounded-xl border border-zinc-200 object-cover shadow-sm shrink-0"
-      />
+      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 shadow-sm">
+        <img
+          src={photoURL}
+          alt={name || "Profile photo"}
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
     );
   }
 
   return (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-lg font-semibold text-white shadow-sm select-none">
+    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-2xl font-semibold text-white shadow-sm">
       {fallbackLetter}
     </div>
   );
 };
 
 /* ============================================================
-   SAAS WORKSPACE & USER PROFILE
+   PROFILE PAGE
 ============================================================ */
 
 const Profile = () => {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-
-  const [showForm, setShowForm] = useState(false);
   const [profileAsset, setProfileAsset] = useState(null);
+  const [showForm, setShowForm] = useState(false);
 
   const {
     assets = [],
@@ -157,7 +247,7 @@ const Profile = () => {
   } = useAssets({ type: "user_profile" });
 
   /* ========================================================
-     FIREBASE AUTH LISTENER
+     FIREBASE AUTH
   ======================================================== */
 
   useEffect(() => {
@@ -170,73 +260,132 @@ const Profile = () => {
   }, []);
 
   /* ========================================================
-     FIND USER PROFILE ASSET
+     FIND CURRENT USER PROFILE
   ======================================================== */
 
   useEffect(() => {
-    if (!user || !assets) return;
+    if (!user || !Array.isArray(assets)) {
+      setProfileAsset(null);
+      return;
+    }
 
     const existingProfile = assets.find((asset) => {
-      const matchesType = asset.type === "user_profile" || asset.type === "user";
-      const matchesEmail = asset.ownerEmail === user.email;
       const matchesUid = asset.ownerId === user.uid;
 
-      return matchesType && (matchesEmail || matchesUid);
+      const matchesLegacyEmail =
+        !asset.ownerId &&
+        user.email &&
+        asset.ownerEmail?.toLowerCase().trim() ===
+          user.email.toLowerCase().trim();
+
+      return (
+        (asset.type === "user_profile" || asset.type === "user") &&
+        (matchesUid || matchesLegacyEmail)
+      );
     });
 
     setProfileAsset(existingProfile || null);
   }, [user, assets]);
 
+  /* ========================================================
+     PROFILE DATA
+  ======================================================== */
+
   const profileData = useMemo(() => profileAsset?.data || {}, [profileAsset]);
 
-  /* ========================================================
-     INITIAL DATA MEMO
-  ======================================================== */
+  const displayName =
+    profileData.displayName ||
+    user?.displayName ||
+    user?.email?.split("@")[0] ||
+    "User";
 
-  const formInitialData = useMemo(() => {
-    return {
+  const photoURL = getImageUrl(
+    profileData.photoURL ||
+      profileData.photoUrl ||
+      profileData.profileImage ||
+      profileData.image ||
+      user?.photoURL,
+  );
+
+  // Role comes ONLY from the user_profile asset.
+  // Missing role means Guest.
+  const userRole = getUserRole(profileData);
+  const roleLabel = getRoleLabel(userRole);
+
+  const isPlatformOwner = userRole === "super_admin";
+  const isGuest = userRole === "guest";
+
+  const formInitialData = useMemo(
+    () => ({
       displayName: profileData.displayName || user?.displayName || "",
-      organizationName: profileData.organizationName || "",
       phone: profileData.phone || "",
-      accountType: profileData.accountType || "business",
-      currency: profileData.currency || "BDT",
-      website: profileData.website || "",
-      logoUrl: profileData.logoUrl || "",
-      taxId: profileData.taxId || "",
-    };
-  }, [profileData, user]);
+      dateOfBirth: profileData.dateOfBirth || "",
+      presentAddress: profileData.presentAddress || "",
+      permanentAddress: profileData.permanentAddress || "",
+      highestEducation: profileData.highestEducation || "",
+      educationalInstitution: profileData.educationalInstitution || "",
+      department: profileData.department || "",
+      occupation: profileData.occupation || "",
+      designation: profileData.designation || "",
+      skills: profileData.skills || "",
+      interests: profileData.interests || "",
+      bio: profileData.bio || "",
+      photoURL: getImageUrl(
+        profileData.photoURL ||
+          profileData.photoUrl ||
+          profileData.profileImage ||
+          profileData.image ||
+          user?.photoURL,
+      ),
+    }),
+    [profileData, user],
+  );
 
   /* ========================================================
-     LOADING STATE
+     SAVE CALLBACK
   ======================================================== */
 
-  if (authLoading || (assetsLoading && !profileAsset)) {
+  const handleSaveSuccess = async () => {
+    if (typeof getAssets === "function") {
+      await getAssets();
+    }
+
+    setShowForm(false);
+  };
+
+  /* ========================================================
+     LOADING
+  ======================================================== */
+
+  if (authLoading || (user && assetsLoading)) {
     return (
-      <main className="min-h-screen bg-zinc-50/50 p-6">
+      <main className="min-h-screen bg-zinc-50 p-6">
         <div className="mx-auto flex max-w-4xl items-center justify-center gap-2.5 py-24 text-sm text-zinc-500">
-          <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />
-          <span>Loading SaaS tenant profile...</span>
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Loading profile...
         </div>
       </main>
     );
   }
 
   /* ========================================================
-     UNAUTHENTICATED STATE
+     AUTHENTICATION REQUIRED
   ======================================================== */
 
   if (!user) {
     return (
-      <main className="min-h-screen bg-zinc-50/50 p-6">
+      <main className="min-h-screen bg-zinc-50 p-6">
         <div className="mx-auto max-w-md rounded-xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-600">
             <User size={20} />
           </div>
+
           <h2 className="mt-4 text-base font-semibold text-zinc-900">
             Authentication Required
           </h2>
+
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-            Sign in to access your tenant dashboard and account preferences.
+            Please sign in to view and manage your personal profile.
           </p>
         </div>
       </main>
@@ -244,107 +393,117 @@ const Profile = () => {
   }
 
   /* ========================================================
-     MAIN RENDER
+     MAIN PAGE
   ======================================================== */
 
   return (
     <main className="min-h-screen bg-zinc-50/50 p-6">
       <div className="mx-auto max-w-4xl space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
-              SaaS Tenant & Profile Settings
-            </h1>
-            <p className="mt-1 text-xs text-zinc-500">
-              Manage core workspace identity, active modules, and gateway preferences.
-            </p>
-          </div>
+        {/* HEADER */}
+
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
+            My Profile
+          </h1>
+
+          <p className="mt-1 text-xs text-zinc-500">
+            Your primary personal profile. This information stays with your
+            account regardless of which roles or packages you purchase.
+          </p>
         </div>
 
-        {/* Global Fetch Error Banner */}
+        {/* ERROR MESSAGE */}
+
         {assetsError && (
-          <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 shadow-sm">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+          <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={15} />
               <span>
-                {assetsError.message || "Failed to sync profile information."}
+                {assetsError.message ||
+                  "Unable to load your profile information."}
               </span>
             </div>
+
             {getAssets && (
               <button
                 type="button"
                 onClick={() => getAssets()}
-                className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 font-medium text-zinc-700 shadow-sm hover:bg-zinc-50"
+                className="inline-flex items-center gap-1.5 self-start rounded-md bg-white px-3 py-1.5 font-medium text-zinc-700 shadow-sm hover:bg-zinc-50"
               >
                 <RefreshCw size={12} />
-                <span>Retry</span>
+                Retry
               </button>
             )}
           </div>
         )}
 
-        {/* ============================================================
-            1. AUTHENTICATED CREDENTIALS & LOGO CARD
-        ============================================================ */}
+        {/* USER ACCESS / ROLE */}
+
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
           <div className="border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
-            <span className="text-xs font-semibold text-zinc-700">
-              System Admin Credentials
-            </span>
+            <h2 className="text-xs font-semibold text-zinc-700">User Access</h2>
+
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              Your current platform role and available access options.
+            </p>
           </div>
 
-          <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
-              <WorkspaceAvatar
-                logoUrl={profileData.logoUrl}
-                photoURL={user.photoURL}
-                name={profileData.organizationName || profileData.displayName || user.displayName}
-                email={user.email}
-              />
+          <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600">
+                <ShieldCheck size={19} />
+              </div>
 
               <div>
-                <h2 className="text-base font-semibold text-zinc-900">
-                  {profileData.organizationName || profileData.displayName || user.displayName || "Workspace Owner"}
-                </h2>
-                <p className="text-xs text-zinc-500">{user.email}</p>
+                <p className="text-[11px] font-medium text-zinc-400">
+                  Current Role
+                </p>
+
+                <p className="mt-0.5 text-base font-semibold text-zinc-900">
+                  {roleLabel}
+                </p>
+
+                <p className="mt-1 text-xs text-zinc-500">
+                  {isGuest
+                    ? "You currently have basic guest access. Choose a package to get additional platform access."
+                    : isPlatformOwner
+                      ? "You have platform owner access."
+                      : "Your role is assigned through your platform access purchase."}
+                </p>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-medium text-emerald-700 border border-emerald-200 sm:self-center">
-              <ShieldCheck size={13} />
-              <span>Verified Account</span>
-            </div>
+            {!isPlatformOwner && (
+              <Link
+                href="userpackages"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-zinc-800"
+              >
+                <Package size={14} />
+                {isGuest ? "Explore Packages" : "Manage Access"}
+                <ArrowRight size={13} />
+              </Link>
+            )}
           </div>
 
-          <div className="divide-y divide-zinc-100 border-t border-zinc-100">
-            <ProfileRow
-              icon={<Mail size={14} />}
-              label="Admin Email"
-              value={user.email}
-            />
-            <ProfileRow
-              icon={<Key size={14} />}
-              label="Tenant / Owner UID"
-              value={user.uid}
-              mono={true}
-            />
+          <div className="border-t border-zinc-100 bg-zinc-50/40 px-6 py-3">
+            <p className="text-[11px] leading-relaxed text-zinc-500">
+              Your role is managed by the platform and cannot be changed from
+              your personal profile.
+            </p>
           </div>
         </section>
 
-        {/* ============================================================
-            2. APPLICATION & TENANT METADATA CARD
-        ============================================================ */}
+        {/* PERSONAL INFORMATION */}
+
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
             <div>
               <h2 className="text-xs font-semibold text-zinc-700">
-                Workspace Configuration & Branding
+                Primary Personal Profile
               </h2>
+
               <p className="mt-0.5 text-[11px] text-zinc-400">
-                {profileAsset
-                  ? "Global settings driving your frontend navigation, invoices, and gateway identity."
-                  : "Complete your workspace setup to unlock system modules."}
+                Your personal information across the platform.
               </p>
             </div>
 
@@ -355,114 +514,266 @@ const Profile = () => {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-sm transition hover:bg-zinc-50"
               >
                 <Edit3 size={13} />
-                <span>Edit Workspace</span>
+                Edit Profile
               </button>
             )}
           </div>
 
-          {/* VIEW: Existing Profile */}
+          {/* PROFILE SUMMARY */}
+
+          <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+            <ProfileAvatar
+              photoURL={photoURL}
+              name={displayName}
+              email={user.email}
+            />
+
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-lg font-semibold text-zinc-900">
+                {displayName}
+              </h2>
+
+              <p className="mt-1 truncate text-xs text-zinc-500">
+                {user.email}
+              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[10px] font-medium text-zinc-600">
+                  <User size={11} />
+                  Primary Profile
+                </span>
+
+                {user.emailVerified && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">
+                    <ShieldCheck size={11} />
+                    Verified Email
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* PROFILE VIEW */}
+
           {profileAsset && !showForm && (
-            <div className="divide-y divide-zinc-100">
-              <ProfileRow
-                icon={<User size={14} />}
-                label="Admin Full Name"
-                value={profileData.displayName}
-              />
-              <ProfileRow
-                icon={<Building2 size={14} />}
-                label="Organization / Brand"
-                value={profileData.organizationName}
-              />
-              <ProfileRow
-                icon={<ImageIcon size={14} />}
-                label="Workspace Logo"
-                value={
-                  profileData.logoUrl ? (
-                    <img
-                      src={profileData.logoUrl}
-                      alt="Brand Logo"
-                      className="h-8 w-auto rounded border border-zinc-200 object-contain"
-                    />
-                  ) : (
-                    "No custom logo uploaded"
-                  )
-                }
-              />
-              <ProfileRow
-                icon={<Phone size={14} />}
-                label="Phone Number"
-                value={profileData.phone}
-              />
-              <ProfileRow
-                icon={<CreditCard size={14} />}
-                label="Primary Currency"
-                value={profileData.currency || "BDT"}
-              />
-              <ProfileRow
-                icon={<Globe size={14} />}
-                label="Website URL"
-                value={profileData.website}
-              />
-              <ProfileRow
-                icon={<BadgeCheck size={14} />}
-                label="Workspace Type"
-                value={
-                  profileData.accountType ? (
-                    <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium capitalize ${
-                        ACCOUNT_TYPE_MAP[profileData.accountType]?.color ||
-                        "bg-zinc-100 text-zinc-700 border-zinc-200"
-                      }`}
-                    >
-                      {ACCOUNT_TYPE_MAP[profileData.accountType]?.label ||
-                        profileData.accountType}
-                    </span>
-                  ) : null
-                }
-              />
-              <ProfileRow
-                icon={<Layers size={14} />}
-                label="Tax / BIN Number"
-                value={profileData.taxId || "Not Configured"}
-              />
+            <div className="border-t border-zinc-100">
+              {/* PERSONAL DETAILS */}
+
+              <ProfileSection title="Personal Details">
+                <ProfileRow
+                  icon={<User size={14} />}
+                  label="Full Name"
+                  value={profileData.displayName || user.displayName}
+                />
+
+                <ProfileRow
+                  icon={<Phone size={14} />}
+                  label="Phone Number"
+                  value={profileData.phone}
+                />
+
+                <ProfileRow
+                  icon={<CalendarDays size={14} />}
+                  label="Date of Birth"
+                  value={profileData.dateOfBirth}
+                />
+
+                <ProfileRow
+                  icon={<FileText size={14} />}
+                  label="About Me"
+                  value={profileData.bio}
+                />
+
+                <ProfileRow
+                  icon={<ImageIcon size={14} />}
+                  label="Profile Photo"
+                  value={
+                    photoURL ? (
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100">
+                          <img
+                            src={photoURL}
+                            alt="Profile photo"
+                            className="h-full w-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+
+                        <span className="text-emerald-700">
+                          Profile photo uploaded
+                        </span>
+                      </div>
+                    ) : (
+                      "No profile photo"
+                    )
+                  }
+                />
+              </ProfileSection>
+
+              {/* CONTACT DETAILS */}
+
+              <ProfileSection title="Contact Information">
+                <ProfileRow
+                  icon={<MapPin size={14} />}
+                  label="Present Address"
+                  value={profileData.presentAddress}
+                />
+
+                <ProfileRow
+                  icon={<MapPin size={14} />}
+                  label="Permanent Address"
+                  value={profileData.permanentAddress}
+                />
+              </ProfileSection>
+
+              {/* EDUCATION */}
+
+              <ProfileSection title="Education">
+                <ProfileRow
+                  icon={<GraduationCap size={14} />}
+                  label="Highest Education"
+                  value={profileData.highestEducation}
+                />
+
+                <ProfileRow
+                  icon={<GraduationCap size={14} />}
+                  label="Institution"
+                  value={profileData.educationalInstitution}
+                />
+
+                <ProfileRow
+                  icon={<FileText size={14} />}
+                  label="Department / Group"
+                  value={profileData.department}
+                />
+              </ProfileSection>
+
+              {/* PROFESSIONAL INFORMATION */}
+
+              <ProfileSection title="Professional Information">
+                <ProfileRow
+                  icon={<Briefcase size={14} />}
+                  label="Occupation"
+                  value={profileData.occupation}
+                />
+
+                <ProfileRow
+                  icon={<Award size={14} />}
+                  label="Designation"
+                  value={profileData.designation}
+                />
+
+                <ProfileRow
+                  icon={<Award size={14} />}
+                  label="Skills & Expertise"
+                  value={profileData.skills}
+                />
+
+                <ProfileRow
+                  icon={<Heart size={14} />}
+                  label="Interests"
+                  value={profileData.interests}
+                />
+              </ProfileSection>
             </div>
           )}
 
-          {/* VIEW: No Profile Found Prompt */}
+          {/* NO PROFILE */}
+
           {!profileAsset && !showForm && (
-            <div className="p-8 text-center">
-              <p className="text-xs leading-relaxed text-zinc-500">
-                No workspace asset detected. Initialize your profile to set up your primary database tenant record.
+            <div className="border-t border-zinc-100 p-8 text-center">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-500">
+                <User size={19} />
+              </div>
+
+              <h3 className="mt-3 text-sm font-semibold text-zinc-800">
+                Create Your Primary Profile
+              </h3>
+
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-zinc-500">
+                Your login account is active, but you haven't created your
+                primary profile yet. Complete it when you're ready to purchase
+                access to the platform.
               </p>
+
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-zinc-800"
               >
                 <Plus size={14} />
-                <span>Initialize Workspace Profile</span>
+                Create Primary Profile
               </button>
             </div>
           )}
 
-          {/* VIEW: Form Editor using UniversalDataCollectionTemplate */}
+          {/* PROFILE EDITOR */}
+
           {showForm && (
-            <div className="p-2 sm:p-4">
+            <div className="border-t border-zinc-100 p-3 sm:p-5">
               <UniversalDataCollectionTemplate
-                title={profileAsset ? "Edit Workspace Details" : "Initialize Workspace"}
-                description="Upload brand media, update business identity, and currency defaults."
+                title={
+                  profileAsset
+                    ? "Edit Primary Profile"
+                    : "Create Primary Profile"
+                }
+                description="This is your permanent personal profile. You won't need to create another one when purchasing different roles or packages."
                 type="user_profile"
                 fields={PROFILE_FIELDS}
                 initialData={formInitialData}
                 assetId={profileAsset?.id || profileAsset?._id || null}
                 redirectTo={null}
-                onSuccessCallback={(result) => {
-                  setProfileAsset(result);
-                  setShowForm(false);
-                }}
+                onSuccessCallback={handleSaveSuccess}
               />
+
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="mt-3 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50"
+              >
+                Cancel
+              </button>
             </div>
           )}
+        </section>
+
+        {/* ACCOUNT DETAILS */}
+
+        <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+          <div className="border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
+            <h2 className="text-xs font-semibold text-zinc-700">
+              Account Information
+            </h2>
+
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              System-managed information associated with your login account.
+            </p>
+          </div>
+
+          <div className="divide-y divide-zinc-100">
+            <ProfileRow
+              icon={<Mail size={14} />}
+              label="Email Address"
+              value={user.email}
+            />
+
+            <ProfileRow
+              icon={<Key size={14} />}
+              label="Account UID"
+              value={user.uid}
+              mono
+            />
+
+            <ProfileRow
+              icon={<CalendarDays size={14} />}
+              label="Account Created"
+              value={
+                user.metadata?.creationTime
+                  ? formatDate(user.metadata.creationTime)
+                  : "Unavailable"
+              }
+            />
+          </div>
         </section>
       </div>
     </main>
@@ -470,7 +781,25 @@ const Profile = () => {
 };
 
 /* ============================================================
-   PROFILE ROW HELPER
+   PROFILE SECTION
+============================================================ */
+
+const ProfileSection = ({ title, children }) => {
+  return (
+    <div className="border-b border-zinc-100 last:border-b-0">
+      <div className="bg-zinc-50/40 px-6 py-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+          {title}
+        </h3>
+      </div>
+
+      <div className="divide-y divide-zinc-100">{children}</div>
+    </div>
+  );
+};
+
+/* ============================================================
+   PROFILE ROW
 ============================================================ */
 
 const ProfileRow = ({ icon, label, value, mono = false }) => {
@@ -478,6 +807,7 @@ const ProfileRow = ({ icon, label, value, mono = false }) => {
     <div className="flex flex-col gap-1.5 px-6 py-3.5 sm:flex-row sm:items-center">
       <div className="flex w-48 shrink-0 items-center gap-2 text-xs font-medium text-zinc-500">
         {icon && <span className="text-zinc-400">{icon}</span>}
+
         <span>{label}</span>
       </div>
 
@@ -486,7 +816,7 @@ const ProfileRow = ({ icon, label, value, mono = false }) => {
           mono ? "font-mono text-zinc-600" : ""
         }`}
       >
-        {value || <span className="text-zinc-400">—</span>}
+        {value || <span className="text-zinc-400">Not provided</span>}
       </div>
     </div>
   );

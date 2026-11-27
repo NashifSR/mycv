@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { Search, Loader2, AlertCircle } from "lucide-react";
 
 import useAssets from "@/API/useAssets";
@@ -15,6 +16,15 @@ const AssetManager = ({
   tableColumns = [],
   TableComponent,
   ModalComponent,
+
+  // Optional server-side query configuration
+  filters = {},
+  sort,
+  pagination,
+
+  // Optional row action
+  rowActionLabel,
+  onRowAction,
 }) => {
   const {
     assets = [],
@@ -24,6 +34,9 @@ const AssetManager = ({
     deleteAsset,
   } = useAssets({
     type,
+    filters,
+    sort,
+    pagination,
   });
 
   const [search, setSearch] = useState("");
@@ -47,9 +60,17 @@ const AssetManager = ({
     }
 
     return assets.filter((asset) => {
-      const recordId = (asset.id || asset._id || "").toString().toLowerCase();
+      const recordId = (
+        asset.id ||
+        asset._id ||
+        ""
+      ).toString().toLowerCase();
+
       const assetType = (asset.type || "").toLowerCase();
-      const assetData = JSON.stringify(asset.data || {}).toLowerCase();
+
+      const assetData = JSON.stringify(
+        asset.data || {}
+      ).toLowerCase();
 
       return (
         recordId.includes(searchText) ||
@@ -93,7 +114,7 @@ const AssetManager = ({
     } catch (err) {
       setSaveSuccess(false);
       setSaveError(
-        "Invalid JSON structure. Please fix formatting before saving.",
+        "Invalid JSON structure. Please fix formatting before saving."
       );
       return;
     }
@@ -104,7 +125,9 @@ const AssetManager = ({
       Array.isArray(parsedData)
     ) {
       setSaveSuccess(false);
-      setSaveError("Asset data payload must be a valid JSON object.");
+      setSaveError(
+        "Asset data payload must be a valid JSON object."
+      );
       return;
     }
 
@@ -116,19 +139,26 @@ const AssetManager = ({
       const targetId = selectedAsset.id || selectedAsset._id;
 
       const formData = new FormData();
+
       formData.append(
         "data",
         JSON.stringify({
           data: parsedData,
-        }),
+        })
       );
 
       const updatedAsset = await updateAsset(targetId, formData);
 
       setSelectedAsset(updatedAsset);
+
       setEditableData(
-        JSON.stringify(updatedAsset?.data || parsedData, null, 2),
+        JSON.stringify(
+          updatedAsset?.data || parsedData,
+          null,
+          2
+        )
       );
+
       setSaveSuccess(true);
     } catch (err) {
       console.error("Failed to update asset:", err);
@@ -136,8 +166,9 @@ const AssetManager = ({
       setSaveError(
         err?.response?.data?.error ||
           err?.message ||
-          "An unexpected error occurred while saving.",
+          "An unexpected error occurred while saving."
       );
+
       setSaveSuccess(false);
     } finally {
       setSaving(false);
@@ -154,7 +185,9 @@ const AssetManager = ({
     }
 
     if (
-      !window.confirm("Are you sure you want to permanently delete this asset?")
+      !window.confirm(
+        "Are you sure you want to permanently delete this asset?"
+      )
     ) {
       return;
     }
@@ -164,10 +197,12 @@ const AssetManager = ({
 
       await deleteAsset(id);
 
-      // Close modal if the currently selected asset was deleted
       if (
         selectedAsset &&
-        (selectedAsset.id === id || selectedAsset._id === id)
+        (
+          selectedAsset.id === id ||
+          selectedAsset._id === id
+        )
       ) {
         handleCloseModal();
       }
@@ -194,38 +229,46 @@ const AssetManager = ({
     );
   }
 
+  /* ============================================================
+     RENDER
+  ============================================================ */
+
   return (
     <main className="min-h-screen bg-zinc-50 p-6">
       <div className="mx-auto max-w-7xl">
-        {/* Header */}
+
+        {/* HEADER */}
         <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
               {title}
             </h1>
+
             <p className="text-xs text-zinc-500">
               Showing {filteredAssets.length} of {assets.length} total records
             </p>
           </div>
         </div>
 
-        {/* Global Error Banner */}
+        {/* ERROR BANNER */}
         {error && (
           <div className="mb-4 flex items-center gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+
             <span>
               {error.message || "Failed to fetch assets from server."}
             </span>
           </div>
         )}
 
-        {/* Search Input */}
+        {/* SEARCH */}
         <div className="mb-4">
           <div className="relative max-w-md">
             <Search
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
             />
+
             <input
               type="text"
               value={search}
@@ -236,7 +279,7 @@ const AssetManager = ({
           </div>
         </div>
 
-        {/* Modular Asset Table with tableColumns passed down */}
+        {/* TABLE */}
         {(() => {
           switch (TableComponent) {
             case "prime":
@@ -249,6 +292,7 @@ const AssetManager = ({
                   deletingId={deletingId}
                 />
               );
+
             default:
               return (
                 <AssetTableAlpha
@@ -257,14 +301,15 @@ const AssetManager = ({
                   onSelectAsset={handleOpenAsset}
                   onDeleteAsset={handleDelete}
                   deletingId={deletingId}
+                  rowActionLabel={rowActionLabel}
+                  onRowAction={onRowAction}
                 />
               );
           }
         })()}
       </div>
 
-      {/* Modular JSON Edit Modal */}
-      {/* Modular Edit Modal Switch */}
+      {/* EDIT MODAL */}
       {(() => {
         switch (ModalComponent) {
           case "alpha":
@@ -284,6 +329,7 @@ const AssetManager = ({
                 tableColumns={tableColumns}
               />
             );
+
           default:
             return (
               <AssetEditModalPrime

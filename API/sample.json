@@ -1,0 +1,639 @@
+[
+  {
+    "ownerEmail": "instructor@lms.com",
+    "ownerId": "user_uid_123",
+    "type": "course",
+    "assetSubtype": "full_trade_qualification",
+    "framework": "NSDA-BNQF",
+    "sector": "ICT Sector",
+    "category": "Computer Technology",
+    "qualificationCode": "CS-ICT-CO-L3-EN-V2",
+    "access": [
+      {
+        "email": "co-instructor@lms.com",
+        "role": "editor"
+      }
+    ],
+    "data": {
+      "subject": "Computer Operation",
+      "qualificationTitle": "National Skills Certificate Level 3 in Computer Operation",
+      "code": "NSDA-ICT-CO-L3",
+      "level": "NSQF Level 3",
+      "description": "Comprehensive full-trade qualification covering all 6 competency-based learning modules (CBLMs) for Computer Operation under NSDA / BTEB guidelines.",
+      "totalDurationHours": "120 Hours",
+      "price": 7500,
+      "isFeatured": true,
+      "thumbnail": "https://res.cloudinary.com/your-cloud/image/upload/v1/courses/computer-operation-l3.jpg",
+      "instructor": {
+        "name": "Ahmed Nashif",
+        "designation": "Lead Trainer",
+        "profileId": "inst_01"
+      },
+      "courses": [
+        {
+          "courseId": "course_co_02",
+          "code": "OU-ICT-CO-02-L3-V1",
+          "title": "Module 2: Preparing a Document using Word Processor",
+          "description": "Competency-based learning module covering safe work practices, document creation, formatting, reviewing, protecting, printing, and transferring using word processing software.",
+          "durationHours": 100,
+          "learningOutcomes": [
+            {
+              "moduleId": "mod_01",
+              "title": "Learning Outcome 1: Prepare for Work",
+              "code": "LO-01",
+              "objective": "Observe safe work practices, check required software, ensure font availability for Bangla and English typing, and identify document types.",
+              "durationHours": 10,
+              "lessons": [
+                {
+                  "lessonId": "les_101",
+                  "title": "Session 1: Safe Work Practices & Software Preparation",
+                  "type": "video",
+                  "durationMinutes": 60,
+                  "contentUrl": "https://www.youtube.com/embed/example-wp-lo1"
+                },
+                {
+                  "lessonId": "les_102",
+                  "title": "Assessment 1: Preparation for Work",
+                  "type": "assessment",
+                  "durationMinutes": 20,
+                  "assessmentData": {
+                    "mcqs": [
+                      {
+                        "questionId": "mcq_101",
+                        "question": "What is meant by an ergonomic hazard?",
+                        "options": [
+                          "A hazard that affects the mental health of a worker.",
+                          "Any condition or object in the workplace that causes physical harm to a worker during long-term work.",
+                          "A hazard related to electrical equipment.",
+                          "A hazard caused by chemical exposure."
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_102",
+                        "question": "Which of the following is an example of application software?",
+                        "options": [
+                          "Windows 10",
+                          "Linux",
+                          "Microsoft Word",
+                          "macOS"
+                        ],
+                        "correctAnswer": 2,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_103",
+                        "question": "What is the primary function of an operating system?",
+                        "options": [
+                          "Creating spreadsheets",
+                          "Managing hardware and software resources",
+                          "Browsing the internet",
+                          "Editing photos"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      }
+                    ],
+                    "writtens": [
+                      {
+                        "questionId": "wr_101",
+                        "question": "What is software?",
+                        "maxMarks": 3,
+                        "sampleAnswer": "Software is a set of instructions that tells a computer what to do. It is a complete set of programs and procedures related to the operation of a computer system."
+                      },
+                      {
+                        "questionId": "wr_102",
+                        "question": "Name a few antivirus software.",
+                        "maxMarks": 3,
+                        "sampleAnswer": "Avira, Bitdefender, Avast, AVG, Kaspersky, Microsoft Windows Defender, Eset."
+                      },
+                      {
+                        "questionId": "wr_103",
+                        "question": "Name a few input and output devices.",
+                        "maxMarks": 3,
+                        "sampleAnswer": "Input devices: Keyboard, Mouse, Scanner. Output devices: Monitor, Printer."
+                      }
+                    ],
+                    "matchings": [
+                      {
+                        "questionId": "mat_101",
+                        "instruction": "Match the device with its category.",
+                        "pairs": [
+                          {
+                            "left": "Keyboard",
+                            "right": "Input Device"
+                          },
+                          {
+                            "left": "Monitor",
+                            "right": "Output Device"
+                          },
+                          {
+                            "left": "Hard Disk",
+                            "right": "Storage Device"
+                          }
+                        ],
+                        "extraRightItems": [
+                          "Processing Unit",
+                          "Network Device"
+                        ],
+                        "marks": 6
+                      },
+                      {
+                        "questionId": "mat_102",
+                        "instruction": "Match the software with its type.",
+                        "pairs": [
+                          {
+                            "left": "Windows 10",
+                            "right": "System Software"
+                          },
+                          {
+                            "left": "Microsoft Word",
+                            "right": "Application Software"
+                          },
+                          {
+                            "left": "Avira",
+                            "right": "Antivirus Software"
+                          }
+                        ],
+                        "extraRightItems": [
+                          "Programming Language",
+                          "Driver Software"
+                        ],
+                        "marks": 6
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "moduleId": "mod_02",
+              "title": "Learning Outcome 2: Create Document",
+              "code": "LO-02",
+              "objective": "Create new documents from blank or templates, set Word and Ribbon display options, type Bangla and English accurately, set page layout, insert content, apply breaks, check spelling, and save in appropriate formats.",
+              "durationHours": 30,
+              "lessons": [
+                {
+                  "lessonId": "les_201",
+                  "title": "Session 1: Word Processor Interface, Typing, and Page Layout",
+                  "type": "video",
+                  "durationMinutes": 90,
+                  "contentUrl": "https://www.youtube.com/embed/example-wp-lo2"
+                },
+                {
+                  "lessonId": "les_202",
+                  "title": "Job Sheet 1: Creating a Validation Workshop Invitation Letter",
+                  "type": "job_sheet",
+                  "durationMinutes": 30,
+                  "jobSheetDetails": {
+                    "objective": "Use word processing software to create an invitation letter according to a sample.",
+                    "toolsRequired": [
+                      "Personal Computer",
+                      "Keyboard",
+                      "Mouse",
+                      "Monitor",
+                      "Word Processing Software"
+                    ],
+                    "safetyPrecautions": [
+                      "Use PPE (protective glasses, rubber sandals, ergonomic chair)"
+                    ],
+                    "steps": [
+                      "1. Create a new document.",
+                      "2. Use Nikosh font.",
+                      "3. For all titles, use font size 14 and bold.",
+                      "4. For body text, use font size 13.",
+                      "5. Create the invitation letter according to the sample.",
+                      "6. Save the document in the specified drive."
+                    ]
+                  }
+                },
+                {
+                  "lessonId": "les_203",
+                  "title": "Assessment 2: Document Creation",
+                  "type": "assessment",
+                  "durationMinutes": 20,
+                  "assessmentData": {
+                    "mcqs": [
+                      {
+                        "questionId": "mcq_201",
+                        "question": "Which font is the default in Microsoft Word?",
+                        "options": [
+                          "Arial",
+                          "Calibri",
+                          "Times New Roman",
+                          "Verdana"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_202",
+                        "question": "What is the keyboard shortcut to save a document?",
+                        "options": [
+                          "Ctrl + P",
+                          "Ctrl + S",
+                          "Ctrl + O",
+                          "Ctrl + N"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_203",
+                        "question": "By default, how many lines does the Drop Cap option drop?",
+                        "options": [
+                          "One line",
+                          "Two lines",
+                          "Three lines",
+                          "Four lines"
+                        ],
+                        "correctAnswer": 2,
+                        "marks": 2
+                      }
+                    ],
+                    "writtens": [
+                      {
+                        "questionId": "wr_201",
+                        "question": "What is the space between the left margin and the start of a paragraph called?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Indentation"
+                      },
+                      {
+                        "questionId": "wr_202",
+                        "question": "In how many ways can a Microsoft Word document be saved?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Three ways."
+                      },
+                      {
+                        "questionId": "wr_203",
+                        "question": "What type of problem causes a wavy red line under text or a line?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Spelling mistakes."
+                      },
+                      {
+                        "questionId": "wr_204",
+                        "question": "What type of problem causes a wavy blue line under text or a line?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Grammatical mistakes."
+                      }
+                    ],
+                    "matchings": [
+                      {
+                        "questionId": "mat_201",
+                        "instruction": "Match the text formatting action with its keyboard shortcut.",
+                        "pairs": [
+                          {
+                            "left": "Bold",
+                            "right": "Ctrl + B"
+                          },
+                          {
+                            "left": "Italic",
+                            "right": "Ctrl + I"
+                          },
+                          {
+                            "left": "Underline",
+                            "right": "Ctrl + U"
+                          }
+                        ],
+                        "extraRightItems": ["Ctrl + P", "Ctrl + D"],
+                        "marks": 6
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "moduleId": "mod_03",
+              "title": "Learning Outcome 3: Format Document",
+              "code": "LO-03",
+              "objective": "Apply formatting (fonts, paragraphs, lists, indentation, alignment, spacing, shading), use references (footnotes, citations), and save in appropriate file formats.",
+              "durationHours": 20,
+              "lessons": [
+                {
+                  "lessonId": "les_301",
+                  "title": "Session 1: Document Formatting and Referencing",
+                  "type": "video",
+                  "durationMinutes": 60,
+                  "contentUrl": "https://www.youtube.com/embed/example-wp-lo3"
+                },
+                {
+                  "lessonId": "les_302",
+                  "title": "Activity Sheet 3.1: Creating a Multilevel List",
+                  "type": "job_sheet",
+                  "durationMinutes": 20,
+                  "jobSheetDetails": {
+                    "objective": "Create a document using a multilevel list according to the provided sample.",
+                    "toolsRequired": [
+                      "Personal Computer",
+                      "Word Processing Software"
+                    ],
+                    "safetyPrecautions": [
+                      "Use PPE (protective glasses, rubber sandals, ergonomic chair)"
+                    ],
+                    "steps": [
+                      "1. Create a new document.",
+                      "2. Use the multilevel list feature to create the structure: 1. Dhaka, 2. Rajshahi, 3. Khulna, 3.1. Kushtia, 3.2. Chuadanga, 3.2.1. Alamdanga, 3.2.2. Chuadanga Sadar, 3.2.3. Damurhuda, 3.3. Jhenaidah, 3.4. Jessore.",
+                      "4. Save the document in the specified drive."
+                    ]
+                  }
+                },
+                {
+                  "lessonId": "les_303",
+                  "title": "Assessment 3: Document Formatting",
+                  "type": "assessment",
+                  "durationMinutes": 15,
+                  "assessmentData": {
+                    "mcqs": [
+                      {
+                        "questionId": "mcq_301",
+                        "question": "What is the purpose of the Clear Formatting tool?",
+                        "options": [
+                          "To change the font color",
+                          "To remove all attributes applied to text",
+                          "To increase font size",
+                          "To add a border"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_302",
+                        "question": "Which alignment option centers text between the left and right margins?",
+                        "options": [
+                          "Left align",
+                          "Right align",
+                          "Center align",
+                          "Justify"
+                        ],
+                        "correctAnswer": 2,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_303",
+                        "question": "What is the space between two paragraphs called?",
+                        "options": [
+                          "Line spacing",
+                          "Paragraph spacing",
+                          "Indentation",
+                          "Margin"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      }
+                    ],
+                    "writtens": [
+                      {
+                        "questionId": "wr_301",
+                        "question": "What are the types of indentation?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "There are two types: Increase Indent and Decrease Indent."
+                      },
+                      {
+                        "questionId": "wr_302",
+                        "question": "Why is text alignment done?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Alignment is done to position text or a paragraph according to the left, right, center, or justify margins."
+                      },
+                      {
+                        "questionId": "wr_303",
+                        "question": "What is the function of formatting marks?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Formatting marks show the formatting applied in a document."
+                      }
+                    ],
+                    "matchings": [
+                      {
+                        "questionId": "mat_301",
+                        "instruction": "Match the alignment option with its keyboard shortcut.",
+                        "pairs": [
+                          {
+                            "left": "Left Align",
+                            "right": "Ctrl + L"
+                          },
+                          {
+                            "left": "Right Align",
+                            "right": "Ctrl + R"
+                          },
+                          {
+                            "left": "Center Align",
+                            "right": "Ctrl + E"
+                          },
+                          {
+                            "left": "Justify",
+                            "right": "Ctrl + J"
+                          }
+                        ],
+                        "extraRightItems": ["Ctrl + M", "Ctrl + Shift + J"],
+                        "marks": 8
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "moduleId": "mod_04",
+              "title": "Learning Outcome 4: Review and Protect Document",
+              "code": "LO-04",
+              "objective": "Review documents in Track Changes mode, add comments, protect documents with passwords, and save final versions.",
+              "durationHours": 15,
+              "lessons": [
+                {
+                  "lessonId": "les_401",
+                  "title": "Session 1: Track Changes, Comments, and Document Protection",
+                  "type": "video",
+                  "durationMinutes": 45,
+                  "contentUrl": "https://www.youtube.com/embed/example-wp-lo4"
+                },
+                {
+                  "lessonId": "les_402",
+                  "title": "Assessment 4: Document Review and Protection",
+                  "type": "assessment",
+                  "durationMinutes": 10,
+                  "assessmentData": {
+                    "mcqs": [
+                      {
+                        "questionId": "mcq_401",
+                        "question": "What does the Track Changes feature do?",
+                        "options": [
+                          "Automatically corrects spelling mistakes",
+                          "Shows additions and deletions made to a document",
+                          "Translates the document to another language",
+                          "Changes the document's font"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_402",
+                        "question": "Which tab contains the option to protect a document with a password?",
+                        "options": ["Home", "Insert", "Review", "File"],
+                        "correctAnswer": 3,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_403",
+                        "question": "What is the purpose of adding comments to a document?",
+                        "options": [
+                          "To change the document's layout",
+                          "To provide feedback or explanations without altering the main content",
+                          "To print the document",
+                          "To save the document"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      }
+                    ],
+                    "writtens": [
+                      {
+                        "questionId": "wr_401",
+                        "question": "What is the Track Changes option used for?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "The Track Changes option is generally used when reviewing and updating a document."
+                      },
+                      {
+                        "questionId": "wr_402",
+                        "question": "What is the Comments option used for?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "The Comments option is used to add additional information, explanations, or feedback within a document for various purposes such as collaboration, review, and editing."
+                      }
+                    ],
+                    "matchings": [
+                      {
+                        "questionId": "mat_401",
+                        "instruction": "Match the review feature with its function.",
+                        "pairs": [
+                          {
+                            "left": "Track Changes",
+                            "right": "Records edits made to the document"
+                          },
+                          {
+                            "left": "Comments",
+                            "right": "Adds notes without changing the content"
+                          },
+                          {
+                            "left": "Protect Document",
+                            "right": "Restricts access with a password"
+                          }
+                        ],
+                        "extraRightItems": [
+                          "Prints the document",
+                          "Changes the font style"
+                        ],
+                        "marks": 6
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "moduleId": "mod_05",
+              "title": "Learning Outcome 5: Print and Transfer Document",
+              "code": "LO-05",
+              "objective": "Select printer and confirm settings, select appropriate paper size, check print preview, print documents, and transfer documents using storage media.",
+              "durationHours": 10,
+              "lessons": [
+                {
+                  "lessonId": "les_501",
+                  "title": "Session 1: Printer Settings, Printing, and Storage Media",
+                  "type": "video",
+                  "durationMinutes": 45,
+                  "contentUrl": "https://www.youtube.com/embed/example-wp-lo5"
+                },
+                {
+                  "lessonId": "les_502",
+                  "title": "Assessment 5: Printing and Transfer",
+                  "type": "assessment",
+                  "durationMinutes": 10,
+                  "assessmentData": {
+                    "mcqs": [
+                      {
+                        "questionId": "mcq_501",
+                        "question": "What is the default paper size for printing in most word processors?",
+                        "options": ["Letter", "Legal", "A4", "A5"],
+                        "correctAnswer": 2,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_502",
+                        "question": "What does the Print Preview option allow you to do?",
+                        "options": [
+                          "Edit the document",
+                          "See how the document will look when printed",
+                          "Change the printer settings",
+                          "Save the document as a PDF"
+                        ],
+                        "correctAnswer": 1,
+                        "marks": 2
+                      },
+                      {
+                        "questionId": "mcq_503",
+                        "question": "Which of the following is a storage media?",
+                        "options": [
+                          "Monitor",
+                          "Keyboard",
+                          "USB Flash Drive",
+                          "Mouse"
+                        ],
+                        "correctAnswer": 2,
+                        "marks": 2
+                      }
+                    ],
+                    "writtens": [
+                      {
+                        "questionId": "wr_501",
+                        "question": "Why are printer settings needed?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Printer settings are customizable options used to make necessary adjustments for printing a document, such as page orientation, paper size, print quality, color or black and white printing, and single or double-sided printing."
+                      },
+                      {
+                        "questionId": "wr_502",
+                        "question": "What is the Print Preview option used for?",
+                        "maxMarks": 2,
+                        "sampleAnswer": "Print Preview is an option in word processors that shows how a file will look after printing. It helps to check the document layout, formatting, and other aspects before sending it to the printer."
+                      }
+                    ],
+                    "matchings": [
+                      {
+                        "questionId": "mat_501",
+                        "instruction": "Match the print setting with its description.",
+                        "pairs": [
+                          {
+                            "left": "Portrait Orientation",
+                            "right": "Prints the document vertically"
+                          },
+                          {
+                            "left": "Landscape Orientation",
+                            "right": "Prints the document horizontally"
+                          },
+                          {
+                            "left": "Collated",
+                            "right": "Prints copies in page order (1,2,3 / 1,2,3)"
+                          }
+                        ],
+                        "extraRightItems": [
+                          "Prints only the first page",
+                          "Prints in black and white"
+                        ],
+                        "marks": 6
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "assessments": {
+        "hasFinalExam": true,
+        "passingMarks": 60,
+        "totalMarks": 100
+      }
+    },
+    "updatedAt": "2026-11-14T16:00:00.000Z"
+  }
+]

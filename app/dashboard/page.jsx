@@ -1,469 +1,886 @@
+
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import {
-  Activity,
-  ArrowUpRight,
-  BriefcaseBusiness,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  Package,
   Users,
-  Clock,
-  Shield,
-  Mail,
-  UserCheck,
-  KeyRound,
+  GraduationCap,
+  BookOpen,
+  UserPlus,
+  ClipboardList,
+  ArrowUpRight,
   Loader2,
   AlertCircle,
-  PlusCircle,
+  Plus,
+  School,
+  Activity,
+  Phone,
+  Mail,
+  MapPin,
+  UserRound,
+  CalendarDays,
+  Building2,
 } from "lucide-react";
 
 import useAuth from "@/Auth/hooks/useAuth";
 import useAssets from "@/API/useAssets";
-import usePayment from "@/API/usePayment";
 
 /* ============================================================
-DASHBOARD FILTERS
+   HELPERS
 ============================================================ */
 
-const FILTERS = [
-  { label: "All", value: "all" },
-  { label: "Clients", value: "client" },
-  { label: "Employees", value: "employee" },
-  { label: "Services", value: "service" },
-  { label: "Packages", value: "package" },
-  { label: "Orders", value: "order" },
-  { label: "Invoices", value: "invoice" },
-  { label: "Payments", value: "payment" },
-];
+const getData = (asset) => asset?.data || asset || {};
+
+const getId = (asset) =>
+  asset?.id || asset?._id || getData(asset)?.id;
+
+const getStatus = (asset) =>
+  String(getData(asset)?.status || "").toLowerCase();
+
+const formatNumber = (value) =>
+  Number(value || 0).toLocaleString();
+
+const formatDate = (value) => {
+  if (!value) return "Recently";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Recently";
+
+  return date.toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatLabel = (value) => {
+  if (!value) return "";
+
+  return String(value)
+    .replace(/[-_]/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const getAddress = (address) => {
+  if (!address) return "";
+
+  if (typeof address === "string") return address;
+
+  return [
+    address.village,
+    address.postOffice,
+    address.upazila,
+    address.district,
+    address.division,
+  ]
+    .filter(Boolean)
+    .join(", ");
+};
+
+const getTimestamp = (asset) => {
+  const data = getData(asset);
+  const value =
+    data.createdAt ||
+    asset?.createdAt ||
+    data.admissionDate ||
+    data.time;
+
+  const timestamp = new Date(value || 0).getTime();
+
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+};
 
 /* ============================================================
-MAIN DASHBOARD COMPONENT
+   DASHBOARD
 ============================================================ */
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const [activeFilter, setActiveFilter] = useState("all");
 
-  // Fetch categorized assets via useAssets hook
-  const { assets: clients = [], loading: loadingClients } = useAssets({ type: "client" });
-  const { assets: employees = [], loading: loadingEmployees } = useAssets({ type: "employee" });
-  const { assets: orders = [], loading: loadingOrders } = useAssets({ type: "order" });
-  const { assets: payments = [], loading: loadingPayments } = useAssets({ type: "payment" });
-  const { assets: invoices = [], loading: loadingInvoices } = useAssets({ type: "invoice" });
-  const { assets: services = [], loading: loadingServices } = useAssets({ type: "service" });
-  const { assets: packages = [], loading: loadingPackages } = useAssets({ type: "package" });
-  const { assets: activities = [], loading: loadingActivities } = useAssets({ type: "activity_log" });
+  /* ----------------------------------------------------------
+     INSTITUTE PROFILE
+  ---------------------------------------------------------- */
 
-  // Payment Hook
-  const { initPayment, loading: isPaymentProcessing } = usePayment();
+  const {
+    assets: instituteProfiles = [],
+    loading: loadingInstitute,
+    error: instituteError,
+  } = useAssets({ type: "institute_profile" });
+
+  /* ----------------------------------------------------------
+     STUDENT PROFILES
+  ---------------------------------------------------------- */
+
+  const {
+    assets: students = [],
+    loading: loadingStudents,
+    error: studentsError,
+  } = useAssets({ type: "student" });
+
+  /* ----------------------------------------------------------
+     CLASSES
+  ---------------------------------------------------------- */
+
+  const {
+    assets: classes = [],
+    loading: loadingClasses,
+    error: classesError,
+  } = useAssets({ type: "class" });
+
+  /* ----------------------------------------------------------
+     BATCHES
+  ---------------------------------------------------------- */
+
+  const {
+    assets: batches = [],
+    loading: loadingBatches,
+    error: batchesError,
+  } = useAssets({ type: "batches" });
+
+  /* ----------------------------------------------------------
+     ENROLLMENTS
+  ---------------------------------------------------------- */
+
+  const {
+    assets: admissions = [],
+    loading: loadingAdmissions,
+    error: admissionsError,
+  } = useAssets({ type: "admissions" });
+
+  /* ----------------------------------------------------------
+     ACTIVITY LOGS
+  ---------------------------------------------------------- */
+
+  const {
+    assets: activities = [],
+    loading: loadingActivities,
+  } = useAssets({ type: "activity_log" });
+
+  /* ----------------------------------------------------------
+     LOADING AND ERRORS
+  ---------------------------------------------------------- */
 
   const isLoading =
-    loadingClients ||
-    loadingEmployees ||
-    loadingOrders ||
-    loadingPayments ||
-    loadingInvoices ||
-    loadingServices ||
-    loadingPackages;
+    loadingInstitute ||
+    loadingStudents ||
+    loadingClasses ||
+    loadingBatches ||
+    loadingAdmissions ||
+    loadingActivities;
 
-  // Safe accessor helper for assets (handles asset.data.* or asset.*)
-  const getAssetField = (asset, key, fallback = 0) => {
-    return asset?.data?.[key] ?? asset?.[key] ?? fallback;
-  };
+  const hasError =
+    instituteError ||
+    studentsError ||
+    classesError ||
+    batchesError ||
+    admissionsError;
 
-  // Compute Total Revenue from payments collection
-  const totalRevenue = useMemo(() => {
-    return payments.reduce((acc, curr) => {
-      const amt = Number(getAssetField(curr, "amount", 0));
-      return acc + (isNaN(amt) ? 0 : amt);
-    }, 0);
-  }, [payments]);
+  /* ----------------------------------------------------------
+     FIND CURRENT USER'S INSTITUTE
+  ---------------------------------------------------------- */
 
-  // Compute Unpaid Invoices count
-  const unpaidInvoicesCount = useMemo(() => {
-    return invoices.filter(
-      (inv) => String(getAssetField(inv, "status", "")).toLowerCase() === "unpaid"
-    ).length;
-  }, [invoices]);
+  const instituteProfile = useMemo(() => {
+    if (!user) return null;
 
-  // Quick Purchase/Checkout Handler using usePayment
-  const handleQuickCheckout = async (pkg) => {
-    try {
-      const itemData = pkg.data || pkg;
-      const res = await initPayment({
-        items: [
-          {
-            id: pkg.id || pkg._id,
-            name: itemData.name || "Package Purchase",
-            amount: itemData.amount || 0,
-            currency: itemData.currency || "BDT",
-          },
-        ],
-        customer: {
-          email: user?.email,
-          name: user?.displayName || "Customer",
-        },
-      });
+    return instituteProfiles.find((asset) => {
+      const data = getData(asset);
 
-      if (res?.url || res?.gatewayUrl) {
-        window.location.href = res.url || res.gatewayUrl;
-      }
-    } catch (err) {
-      console.error("Failed to initiate payment:", err);
-    }
-  };
+      return (
+        asset?.ownerId === user.uid ||
+        data.ownerId === user.uid ||
+        asset?.email === user.email ||
+        data.email === user.email
+      );
+    }) || null;
+  }, [instituteProfiles, user]);
 
-  const displayName = user?.displayName || user?.email?.split("@")[0] || "User";
+  const institute = getData(instituteProfile);
+
+  const instituteName =
+    institute.name || "Institute Profile Not Set Up";
+
+  const instituteAddress = getAddress(institute.address);
+
+  const academicYear =
+    institute.academicSettings?.currentAcademicYear ||
+    "Not configured";
+
+  const programmes = Array.isArray(institute.programmes)
+    ? institute.programmes
+    : [];
+
+  const displayName =
+    user?.displayName ||
+    user?.email?.split("@")[0] ||
+    "Administrator";
+
+  /* ----------------------------------------------------------
+     STUDENT COUNTS
+  ---------------------------------------------------------- */
+
+  const activeStudents = useMemo(() => {
+    return students.filter((student) => {
+      const status = getStatus(student);
+
+      return status === "active" || status === "enrolled";
+    });
+  }, [students]);
+
+  /* ----------------------------------------------------------
+     CLASS COUNTS
+  ---------------------------------------------------------- */
+
+  const activeClasses = useMemo(() => {
+    return classes.filter((item) => {
+      const status = getStatus(item);
+
+      // Classes without an explicit status are treated as active.
+      return !status || status === "active";
+    });
+  }, [classes]);
+
+  /* ----------------------------------------------------------
+     BATCH COUNTS
+  ---------------------------------------------------------- */
+
+  const activeBatches = useMemo(() => {
+    return batches.filter((item) => {
+      const status = getStatus(item);
+
+      return status === "active" || status === "ongoing";
+    });
+  }, [batches]);
+
+  /* ----------------------------------------------------------
+     ENROLLMENT COUNTS
+  ---------------------------------------------------------- */
+
+  const activeEnrollments = useMemo(() => {
+    return admissions.filter((item) => {
+      const status = getStatus(item);
+
+      return status === "enrolled" || status === "active";
+    });
+  }, [admissions]);
+
+  /* ----------------------------------------------------------
+     RECENT STUDENTS
+  ---------------------------------------------------------- */
+
+  const recentStudents = useMemo(() => {
+    return [...students]
+      .sort((a, b) => getTimestamp(b) - getTimestamp(a))
+      .slice(0, 5);
+  }, [students]);
+
+  /* ----------------------------------------------------------
+     RECENT ACTIVITY
+  ---------------------------------------------------------- */
+
+  const recentActivities = useMemo(() => {
+    return [...activities]
+      .sort((a, b) => getTimestamp(b) - getTimestamp(a))
+      .slice(0, 6);
+  }, [activities]);
+
+  /* ============================================================
+     RENDER
+  ============================================================ */
 
   return (
     <main className="min-h-screen bg-zinc-100">
-      {/* HEADER */}
-      <div className="border-b border-zinc-200 bg-white">
+
+      {/* ======================================================
+          INSTITUTE HEADER
+      ====================================================== */}
+
+      <header className="border-b border-zinc-200 bg-white">
         <div className="px-6 py-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Welcome back
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
-            Hello, {displayName} 👋
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Here is an overview of your workspace performance and active collections.
-          </p>
-        </div>
-      </div>
 
-      {/* FILTERS */}
-      <div className="border-b border-zinc-200 bg-white">
-        <div className="overflow-x-auto px-6 lg:px-8">
-          <div className="flex min-w-max gap-1 py-2.5">
-            {FILTERS.map((filter) => {
-              const isActive = activeFilter === filter.value;
-              return (
-                <button
-                  key={filter.value}
-                  type="button"
-                  onClick={() => setActiveFilter(filter.value)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    isActive
-                      ? "bg-zinc-950 text-white shadow-sm"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center justify-between gap-5">
 
-      {/* MAIN CONTENT */}
-      <div className="space-y-6 px-6 py-6 lg:px-8">
-        {/* STAT CARDS OVERVIEW */}
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-zinc-950">Workspace Overview</h2>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Live metrics retrieved via API asset store.
-              </p>
-            </div>
-            {isLoading && (
-              <div className="flex items-center gap-2 text-xs text-zinc-500">
-                <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
-                <span>Syncing assets...</span>
-              </div>
-            )}
-          </div>
+            <div className="flex min-w-0 items-center gap-4">
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              title="Clients"
-              value={clients.length.toLocaleString()}
-              icon={Users}
-              href="/clients"
-            />
-            <StatCard
-              title="Employees"
-              value={employees.length.toLocaleString()}
-              icon={BriefcaseBusiness}
-              href="/employees"
-            />
-            <StatCard
-              title="Orders"
-              value={orders.length.toLocaleString()}
-              icon={ClipboardList}
-              href="/orders"
-            />
-            <StatCard
-              title="Total Revenue"
-              value={`৳${totalRevenue.toLocaleString()}`}
-              icon={CreditCard}
-              href="/payments"
-            />
-          </div>
-        </section>
+              {institute.logo ? (
+                <img
+                  src={institute.logo}
+                  alt={instituteName}
+                  className="h-16 w-16 shrink-0 rounded-xl border border-zinc-200 bg-white object-contain p-1"
+                />
+              ) : (
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500">
+                  <School size={30} />
+                </div>
+              )}
 
-        {/* FEATURED PACKAGES / SERVICES */}
-        {packages.length > 0 && (
-          <section className="rounded-xl border border-zinc-200 bg-white p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-950">Available Packages</h2>
-                <p className="mt-0.5 text-xs text-zinc-500">
-                  Select a tier to initiate checkout directly via Gateway.
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  {formatLabel(institute.instituteType) ||
+                    "Institute Dashboard"}
+                </p>
+
+                <h1 className="mt-1 truncate text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+                  {instituteName}
+                </h1>
+
+                <p className="mt-1 text-sm text-zinc-500">
+                  {institute.shortName
+                    ? `${institute.shortName} · `
+                    : ""}
+                  {instituteAddress || "Institute address not configured"}
                 </p>
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {packages.map((pkg) => {
-                const pkgData = pkg.data || pkg;
-                return (
-                  <div
-                    key={pkg.id || pkg._id || pkgData.name}
-                    className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-zinc-50/50 p-4"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                          {pkg.businessType || "Tier"}
-                        </span>
-                        <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                          {pkgData.currency || "BDT"} {pkgData.amount?.toLocaleString()}
-                        </span>
-                      </div>
-                      <h3 className="mt-2 text-base font-bold text-zinc-950">
-                        {pkgData.name}
-                      </h3>
-                      <p className="mt-1 text-xs text-zinc-600 line-clamp-2">
-                        {pkgData.description}
-                      </p>
-                    </div>
+            <div className="flex flex-col gap-2 sm:items-end">
 
-                    <button
-                      type="button"
-                      disabled={isPaymentProcessing}
-                      onClick={() => handleQuickCheckout(pkg)}
-                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
-                    >
-                      {isPaymentProcessing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <PlusCircle size={14} />
-                      )}
-                      <span>Subscribe / Checkout</span>
-                    </button>
-                  </div>
+              <div className="rounded-lg bg-zinc-100 px-4 py-2">
+                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <CalendarDays size={13} />
+                  Academic Year
+                </div>
+
+                <p className="mt-1 text-sm font-semibold text-zinc-900">
+                  {academicYear}
+                </p>
+              </div>
+
+              {isLoading && (
+                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Syncing institute data...
+                </div>
+              )}
+            </div>
+
+          </div>
+
+          {/* CONTACT INFORMATION */}
+
+          {(institute.phone ||
+            institute.email ||
+            institute.headName) && (
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 border-t border-zinc-100 pt-4">
+
+              {institute.phone && (
+                <div className="flex items-center gap-2 text-xs text-zinc-600">
+                  <Phone size={14} className="text-zinc-400" />
+                  {institute.phone}
+                </div>
+              )}
+
+              {institute.email && (
+                <div className="flex items-center gap-2 text-xs text-zinc-600">
+                  <Mail size={14} className="text-zinc-400" />
+                  {institute.email}
+                </div>
+              )}
+
+              {institute.headName && (
+                <div className="flex items-center gap-2 text-xs text-zinc-600">
+                  <UserRound size={14} className="text-zinc-400" />
+                  {institute.headDesignation || "Head"}:{" "}
+                  {institute.headName}
+                </div>
+              )}
+
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* ======================================================
+          MAIN CONTENT
+      ====================================================== */}
+
+      <div className="space-y-6 px-6 py-6 lg:px-8">
+
+        {/* ERRORS */}
+
+        {hasError && (
+          <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <AlertCircle size={18} />
+            Some dashboard information could not be loaded.
+          </div>
+        )}
+
+        {/* PROFILE NOTICE */}
+
+        {!loadingInstitute && !instituteProfile && (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <AlertCircle
+              size={18}
+              className="mt-0.5 shrink-0 text-amber-700"
+            />
+
+            <div>
+              <p className="text-sm font-semibold text-amber-950">
+                Institute profile not found
+              </p>
+              <p className="mt-1 text-xs text-amber-800">
+                The institute information could not be matched to your
+                account. Check the profile ownership and user UID.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================
+            ACADEMIC PROGRAMMES
+        ================================================== */}
+
+        {programmes.length > 0 && (
+          <section className="rounded-xl border border-zinc-200 bg-white p-5">
+
+            <div className="mb-4">
+              <h2 className="text-sm font-semibold text-zinc-950">
+                Academic Programmes
+              </h2>
+
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Programmes offered by this institute.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {programmes.map((programme, index) => {
+                const value =
+                  typeof programme === "object"
+                    ? programme.name || programme.label || programme.value
+                    : programme;
+
+                return (
+                  <span
+                    key={`${value}-${index}`}
+                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium capitalize text-zinc-700"
+                  >
+                    {formatLabel(value)}
+                  </span>
                 );
               })}
             </div>
+
           </section>
         )}
 
-        {/* MAIN GRID: ACTIVITY & SUMMARY */}
+        {/* ==================================================
+            INSTITUTE OVERVIEW
+        ================================================== */}
+
+        <section>
+
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-zinc-950">
+              Institute Overview
+            </h2>
+
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Current records across your institute.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+            <StatCard
+              title="Total Students"
+              value={formatNumber(students.length)}
+              description="Registered student profiles"
+              icon={Users}
+              href="/dashboard/2.institutemanagement/managestudents"
+            />
+
+            <StatCard
+              title="Active Classes"
+              value={formatNumber(activeClasses.length)}
+              description="Available class definitions"
+              icon={BookOpen}
+              href="/dashboard/2.institutemanagement/classmanager"
+            />
+
+            <StatCard
+              title="Active Batches"
+              value={formatNumber(activeBatches.length)}
+              description="Currently running batches"
+              icon={GraduationCap}
+              href="/dashboard/2.institutemanagement/admissions"
+            />
+
+            <StatCard
+              title="Active Enrollments"
+              value={formatNumber(activeEnrollments.length)}
+              description="Current batch enrollments"
+              icon={UserPlus}
+              href="/dashboard/2.institutemanagement/admissions"
+            />
+
+          </div>
+        </section>
+
+        {/* ==================================================
+            QUICK ACTIONS
+        ================================================== */}
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5">
+
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-zinc-950">
+              Quick Actions
+            </h2>
+
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Common institute management tasks.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+
+            <QuickAction
+              icon={Plus}
+              label="Add Student"
+              description="Create a student profile"
+              href="/dashboard/2.institutemanagement/managestudents/create"
+            />
+
+            <QuickAction
+              icon={UserPlus}
+              label="Pre-enrollment"
+              description="Register prospective students"
+              href="/dashboard/2.institutemanagement/preenrollment"
+            />
+
+            <QuickAction
+              icon={BookOpen}
+              label="Create Class"
+              description="Add a class or grade"
+              href="/dashboard/2.institutemanagement/classmanager/create"
+            />
+
+            <QuickAction
+              icon={GraduationCap}
+              label="Create Batch"
+              description="Start a new batch"
+              href="/dashboard/2.institutemanagement/admissions/create"
+            />
+
+          </div>
+        </section>
+
+        {/* ==================================================
+            RECENT STUDENTS AND SUMMARY
+        ================================================== */}
+
         <div className="grid gap-6 xl:grid-cols-3">
-          {/* Recent Activity */}
+
+          {/* RECENT STUDENTS */}
+
           <section className="rounded-xl border border-zinc-200 bg-white xl:col-span-2">
+
             <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+
               <div>
                 <h2 className="text-sm font-semibold text-zinc-950">
-                  Recent activity
+                  Recently Registered Students
                 </h2>
+
                 <p className="mt-0.5 text-xs text-zinc-500">
-                  Real-time events fetched from workspace logs.
+                  Latest student profiles added to the institute.
                 </p>
               </div>
+
               <Link
-                href="/activity"
+                href="/dashboard/2.institutemanagement/managestudents"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 hover:text-zinc-950"
               >
                 View all
                 <ArrowUpRight size={14} />
               </Link>
+
             </div>
 
             <div className="divide-y divide-zinc-100">
-              {activities.length > 0 ? (
-                activities.slice(0, 5).map((act, i) => {
-                  const actData = act.data || act;
+
+              {recentStudents.length > 0 ? (
+                recentStudents.map((student, index) => {
+                  const data = getData(student);
+
                   return (
-                    <ActivityItem
-                      key={act.id || act._id || i}
-                      title={actData.title || "System Event"}
-                      description={actData.description || "Workspace update performed."}
-                      time={actData.time || "Recently"}
-                      type={actData.type || "neutral"}
-                    />
+                    <div
+                      key={getId(student) || index}
+                      className="flex items-center gap-3 px-5 py-4 transition hover:bg-zinc-50/60"
+                    >
+
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600">
+                        <Users size={17} />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+
+                        <p className="truncate text-sm font-semibold text-zinc-900">
+                          {data.name || "Unnamed Student"}
+                        </p>
+
+                        <p className="mt-0.5 text-xs text-zinc-500">
+                          {data.studentId || "No student ID"}
+                          {data.className
+                            ? ` · ${data.className}`
+                            : ""}
+                        </p>
+
+                      </div>
+
+                      <div className="shrink-0 text-right">
+
+                        <p className="text-xs font-medium capitalize text-zinc-600">
+                          {data.status || "Registered"}
+                        </p>
+
+                        <p className="mt-0.5 text-xs text-zinc-400">
+                          {formatDate(
+                            data.createdAt ||
+                            student.createdAt ||
+                            data.admissionDate
+                          )}
+                        </p>
+
+                      </div>
+
+                    </div>
                   );
                 })
               ) : (
-                <div className="p-8 text-center text-xs text-zinc-500">
-                  No activity logs recorded yet.
-                </div>
+                <EmptyState message="No student profiles found yet." />
               )}
+
             </div>
           </section>
 
-          {/* Quick Summary */}
+          {/* OPERATIONAL SUMMARY */}
+
           <section className="rounded-xl border border-zinc-200 bg-white">
+
             <div className="border-b border-zinc-100 px-5 py-4">
+
               <h2 className="text-sm font-semibold text-zinc-950">
                 Operational Summary
               </h2>
+
               <p className="mt-0.5 text-xs text-zinc-500">
-                Live asset counters by category.
+                Current institute records.
               </p>
+
             </div>
 
             <div className="divide-y divide-zinc-100">
+
               <SummaryItem
-                label="Active Services"
-                value={services.length.toLocaleString()}
-                icon={Package}
-              />
-              <SummaryItem
-                label="Packages Available"
-                value={packages.length.toLocaleString()}
-                icon={Package}
-              />
-              <SummaryItem
-                label="Unpaid Invoices"
-                value={unpaidInvoicesCount.toLocaleString()}
-                icon={FileText}
-              />
-              <SummaryItem
-                label="Active Clients"
-                value={clients.length.toLocaleString()}
+                label="Registered Students"
+                value={students.length}
                 icon={Users}
               />
+
               <SummaryItem
-                label="Total Operations"
-                value={(orders.length + payments.length).toLocaleString()}
-                icon={Activity}
+                label="Active Students"
+                value={activeStudents.length}
+                icon={UserPlus}
               />
+
+              <SummaryItem
+                label="Active Enrollments"
+                value={activeEnrollments.length}
+                icon={ClipboardList}
+              />
+
+              <SummaryItem
+                label="Active Classes"
+                value={activeClasses.length}
+                icon={BookOpen}
+              />
+
+              <SummaryItem
+                label="Active Batches"
+                value={activeBatches.length}
+                icon={GraduationCap}
+              />
+
             </div>
           </section>
+
         </div>
 
-        {/* AUTHENTICATED USER SESSION */}
+        {/* ==================================================
+            RECENT ACTIVITY
+        ================================================== */}
+
         <section className="rounded-xl border border-zinc-200 bg-white">
-          <div className="border-b border-zinc-100 px-5 py-4">
-            <h2 className="text-sm font-semibold text-zinc-950">
-              Session & Authorization
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Active identity details used for API resource scoping.
-            </p>
+
+          <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-950">
+                Recent Activity
+              </h2>
+
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Recent recorded institute operations.
+              </p>
+            </div>
+
+            <Activity size={17} className="text-zinc-400" />
+
           </div>
 
-          <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <UserInfo
-              icon={UserCheck}
-              label="Account Identity"
-              value={displayName}
-            />
-            <UserInfo
-              icon={Mail}
-              label="Scoped Email"
-              value={user?.email || "Not authenticated"}
-            />
-            <UserInfo
-              icon={Shield}
-              label="Provider Type"
-              value={
-                user?.providerData?.[0]?.providerId === "google.com"
-                  ? "Google OAuth"
-                  : user?.providerData?.[0]?.providerId || "Email / Password"
-              }
-            />
-            <UserInfo
-              icon={KeyRound}
-              label="User UID"
-              value={user?.uid || "N/A"}
-              breakAll
-            />
+          <div className="divide-y divide-zinc-100">
+
+            {recentActivities.length > 0 ? (
+              recentActivities.map((activity, index) => {
+                const data = getData(activity);
+
+                return (
+                  <ActivityItem
+                    key={getId(activity) || index}
+                    title={data.title || "Institute Update"}
+                    description={
+                      data.description ||
+                      "An operation was recorded."
+                    }
+                    time={formatDate(
+                      data.createdAt ||
+                      activity.createdAt ||
+                      data.time
+                    )}
+                  />
+                );
+              })
+            ) : (
+              <EmptyState message="No activity has been recorded yet." />
+            )}
+
           </div>
         </section>
+
       </div>
     </main>
   );
 };
 
 /* ============================================================
-REUSABLE SUB-COMPONENTS
+   REUSABLE COMPONENTS
 ============================================================ */
 
-const StatCard = ({ title, value, icon: Icon, href = "#" }) => (
+const StatCard = ({
+  title,
+  value,
+  description,
+  icon: Icon,
+  href,
+}) => (
   <Link
     href={href}
-    className="group block rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-300 hover:shadow-sm"
+    className="group rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-300 hover:shadow-sm"
   >
     <div className="flex items-start justify-between">
+
       <div>
-        <p className="text-xs font-medium text-zinc-500">{title}</p>
-        <p className="mt-2 text-2xl font-bold tracking-tight text-zinc-950">{value}</p>
+        <p className="text-xs font-medium text-zinc-500">
+          {title}
+        </p>
+
+        <p className="mt-2 text-2xl font-bold tracking-tight text-zinc-950">
+          {value}
+        </p>
+
+        <p className="mt-1 text-xs text-zinc-400">
+          {description}
+        </p>
       </div>
+
       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700 transition group-hover:bg-zinc-950 group-hover:text-white">
         <Icon size={18} />
       </div>
+
     </div>
   </Link>
 );
 
-const ActivityItem = ({ title, description, time, type = "neutral" }) => {
-  const badgeColors = {
-    success: "bg-emerald-500",
-    info: "bg-blue-500",
-    neutral: "bg-zinc-400",
-  };
-
-  return (
-    <div className="flex items-start gap-4 px-5 py-4 transition hover:bg-zinc-50/60">
-      <div
-        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-          badgeColors[type] || badgeColors.neutral
-        }`}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-zinc-900">{title}</p>
-        <p className="mt-0.5 text-xs text-zinc-500">{description}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 text-xs text-zinc-400">
-        <Clock size={12} />
-        <span>{time}</span>
-      </div>
+const QuickAction = ({
+  icon: Icon,
+  label,
+  description,
+  href,
+}) => (
+  <Link
+    href={href}
+    className="flex items-center gap-3 rounded-lg border border-zinc-200 p-3 transition hover:border-zinc-400 hover:bg-zinc-50"
+  >
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
+      <Icon size={17} />
     </div>
-  );
-};
 
-const SummaryItem = ({ label, value, icon: Icon }) => (
-  <div className="flex items-center gap-3 px-5 py-4 transition hover:bg-zinc-50/60">
+    <div className="min-w-0">
+      <p className="text-sm font-semibold text-zinc-900">
+        {label}
+      </p>
+
+      <p className="mt-0.5 text-xs text-zinc-500">
+        {description}
+      </p>
+    </div>
+  </Link>
+);
+
+const SummaryItem = ({
+  label,
+  value,
+  icon: Icon,
+}) => (
+  <div className="flex items-center gap-3 px-5 py-4">
+
     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
       <Icon size={16} />
     </div>
-    <p className="flex-1 text-sm font-medium text-zinc-700">{label}</p>
-    <p className="text-sm font-semibold text-zinc-950">{value}</p>
+
+    <p className="flex-1 text-sm font-medium text-zinc-700">
+      {label}
+    </p>
+
+    <p className="text-sm font-semibold text-zinc-950">
+      {formatNumber(value)}
+    </p>
+
   </div>
 );
 
-const UserInfo = ({ label, value, icon: Icon, breakAll = false }) => (
-  <div className="rounded-lg border border-zinc-100 bg-zinc-50/80 p-4">
-    <div className="flex items-center gap-2">
-      {Icon && <Icon size={14} className="text-zinc-500" />}
-      <p className="text-xs font-medium text-zinc-500">{label}</p>
+const ActivityItem = ({
+  title,
+  description,
+  time,
+}) => (
+  <div className="flex items-start gap-4 px-5 py-4">
+
+    <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-zinc-400" />
+
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-medium text-zinc-900">
+        {title}
+      </p>
+
+      <p className="mt-0.5 text-xs text-zinc-500">
+        {description}
+      </p>
     </div>
-    <p
-      className={`mt-2 text-sm font-semibold text-zinc-900 ${
-        breakAll ? "break-all" : "truncate"
-      }`}
-    >
-      {value}
+
+    <p className="shrink-0 text-xs text-zinc-400">
+      {time}
     </p>
+
+  </div>
+);
+
+const EmptyState = ({ message }) => (
+  <div className="p-8 text-center text-xs text-zinc-500">
+    {message}
   </div>
 );
 

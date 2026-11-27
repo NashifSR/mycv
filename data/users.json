@@ -1,16 +1,16 @@
 [
   {
+    "_note": "Legacy mock fixture - unused by production Firebase Auth",
     "id": 1,
     "name": "Admin User",
     "email": "admin@example.com",
-    "password": "123456",
     "role": "admin"
   },
   {
+    "_note": "Legacy mock fixture - unused by production Firebase Auth",
     "id": 2,
     "name": "John Doe",
     "email": "user@example.com",
-    "password": "123456",
     "role": "user"
   }
 ]

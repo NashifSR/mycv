@@ -1,8 +1,15 @@
+
 "use client";
 
 import React from "react";
 
-const AssetTableAlpha = ({ assets, tableColumns = [], onSelectAsset }) => {
+const AssetTableAlpha = ({
+  assets,
+  tableColumns = [],
+  onSelectAsset,
+  rowActionLabel,
+  onRowAction,
+}) => {
   if (!assets || assets.length === 0) {
     return (
       <div className="px-4 py-12 text-center text-sm text-zinc-500 rounded-lg border border-zinc-200 bg-white shadow-sm">
@@ -11,7 +18,6 @@ const AssetTableAlpha = ({ assets, tableColumns = [], onSelectAsset }) => {
     );
   }
 
-  // Fallback if tableColumns weren't passed: extract keys from the first asset's data object
   const columns =
     tableColumns.length > 0
       ? tableColumns
@@ -23,21 +29,28 @@ const AssetTableAlpha = ({ assets, tableColumns = [], onSelectAsset }) => {
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm w-full">
       <div className="overflow-x-auto">
-        Alpha
         <table className="w-full text-left border-collapse">
-          {/* Table Header */}
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-semibold text-zinc-600">
               <th className="py-3 px-4 font-semibold">Record ID</th>
+
               {columns.map((col) => (
-                <th key={col.key} className="py-3 px-4 font-semibold truncate">
+                <th
+                  key={col.key}
+                  className="py-3 px-4 font-semibold truncate"
+                >
                   {col.label}
                 </th>
               ))}
+
+              {rowActionLabel && onRowAction && (
+                <th className="py-3 px-4 font-semibold text-right">
+                  Action
+                </th>
+              )}
             </tr>
           </thead>
 
-          {/* Table Body */}
           <tbody className="divide-y divide-zinc-100 text-sm">
             {assets.map((asset) => {
               const recordId = asset.id || asset._id;
@@ -46,20 +59,21 @@ const AssetTableAlpha = ({ assets, tableColumns = [], onSelectAsset }) => {
               return (
                 <tr
                   key={recordId}
-                  onClick={() => onSelectAsset(asset)}
+                  onClick={() => onSelectAsset?.(asset)}
                   className="transition hover:bg-zinc-50/80 cursor-pointer"
                 >
-                  {/* Record ID column */}
                   <td className="py-3 px-4 font-mono text-xs text-zinc-500 truncate max-w-[140px]">
-                    {recordId ? String(recordId).slice(0, 10) + "..." : "—"}
+                    {recordId
+                      ? String(recordId).slice(0, 10) + "..."
+                      : "—"}
                   </td>
 
-                  {/* Dynamic columns */}
                   {columns.map((col) => {
                     const value = data[col.key];
 
                     if (col.key === "status") {
                       const statusVal = value || "active";
+
                       return (
                         <td key={col.key} className="py-3 px-4 truncate">
                           <span
@@ -83,13 +97,33 @@ const AssetTableAlpha = ({ assets, tableColumns = [], onSelectAsset }) => {
                     }
 
                     return (
-                      <td key={col.key} className="py-3 px-4 text-xs text-zinc-800 truncate">
-                        {value !== undefined && value !== null && value !== ""
+                      <td
+                        key={col.key}
+                        className="py-3 px-4 text-xs text-zinc-800 truncate"
+                      >
+                        {value !== undefined &&
+                        value !== null &&
+                        value !== ""
                           ? String(value)
                           : "—"}
                       </td>
                     );
                   })}
+
+                  {rowActionLabel && onRowAction && (
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRowAction(asset);
+                        }}
+                        className="inline-flex items-center rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
+                      >
+                        {rowActionLabel}
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}

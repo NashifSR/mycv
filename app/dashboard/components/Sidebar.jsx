@@ -1,305 +1,475 @@
+
 "use client";
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+
 import {
-  Building2,
-  Activity,
-  Bell,
-  Briefcase,
-  ChevronDown,
-  FileBarChart,
-  FileText,
-  Gauge,
   LayoutDashboard,
-  LifeBuoy,
-  LogOut,
-  Map,
-  MessageCircle,
-  MessageSquare,
-  Network,
-  Router,
-  Server,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  Sliders,
-  User,
-  UserCheck,
+  BookOpen,
   Users,
   Wallet,
-  Wifi,
-  Cpu,
-  Target,
-  CreditCard
+  Settings,
+  Sliders,
+  CreditCard,
+  LogOut,
+  User,
+  GraduationCap,
+  FileText,
+  ClipboardList,
+  Layers,
+  ShoppingBag,
+  Building2,
+  BookMarked,
+  Award,
+  BarChart3,
+  School,
 } from "lucide-react";
-import { useState } from "react";
 
 import useAuth from "@/Auth/hooks/useAuth";
 
 /* ============================================================
-    ISP ADMIN PORTAL NAVIGATION
+   ROLES
 ============================================================ */
 
-const sidebarSections = [
-  {
-    label: "Research And Development",
-    items: [
-      {
-        label: "Testing & Sandbox",
-        icon: Settings,
-        children: [
-          { label: "Create Data", href: "/dashboard/createpackage" },
-          { label: "Asset Manager", href: "/dashboard/assetviewer" },
-          { label: "Packages", href: "/dashboard/checkoutpage" },
-          {
-            label: "Client Types & Protocols",
-            href: "/dashboard/payments",
-          },
-          { label: "Billing Status", href: "/dashboard/purchasesPage" },
-        ],
-      },
-    ],
-  },
-  {
-    label: "ISP Center & Infrastructure",
-    items: [
-      {
-        label: "Overview & Dashboard",
-        href: "/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "Configuration & Zones",
-        icon: Settings,
-        children: [
-          { label: "Operational Zones", href: "/dashboard/config/zones" },
-          { label: "Locations (Geo)", href: "/dashboard/config/locations" },
-          { label: "Packages", href: "/dashboard/config/packages" },
-          {
-            label: "Client Types & Protocols",
-            href: "/dashboard/config/client-types",
-          },
-          { label: "Billing Status", href: "/dashboard/config/billing-status" },
-          {
-            label: "System Preferences",
-            href: "/dashboard/config/preferences",
-          },
-        ],
-      },
-      {
-        label: "Network & Hardware",
-        icon: Server,
-        children: [
-          {
-            label: "Servers & Distribution",
-            href: "/dashboard/network/server-distribution",
-          },
-          { label: "Routers & OLT", href: "/dashboard/network/olt" },
-          { label: "Network Map", href: "/dashboard/network/map" },
-          {
-            label: "Bandwidth Management",
-            href: "/dashboard/network/bandwidth",
-          },
-          { label: "ONU Serial Mapping", href: "/dashboard/network/onus" },
-        ],
-      },
-      {
-        label: "Hotspot & Vouchers",
-        icon: Wifi,
-        children: [
-          { label: "Dashboard", href: "/dashboard/hotspot" },
-          { label: "Hotspot Users", href: "/dashboard/hotspot/users" },
-          { label: "Vouchers", href: "/dashboard/hotspot/vouchers" },
-        ],
-      },
-      {
-        label: "Operations & HR",
-        icon: Briefcase,
-        children: [
-          { label: "Support Tickets (ITSM)", href: "/dashboard/operations/itsm" },
-          { label: "Inventory & Purchase", href: "/dashboard/operations/purchase" },
-          {
-            label: "Employees & Payroll",
-            href: "/dashboard/operations/employees",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Clients & Billing",
-    items: [
-      {
-        label: "Clients",
-        icon: Users,
-        children: [
-          { label: "Manage Clients", href: "/dashboard/clients/manageclients" },
-          {
-            label: "Signup Requests",
-            href: "/dashboard/clients/signup-requests",
-          },
-          { label: "Left Clients", href: "/dashboard/clients/left" },
-        ],
-      },
-      {
-        label: "Accounts & Billing",
-        icon: Wallet,
-        children: [
-          { label: "Billing List", href: "/dashboard/accounts/billing" },
-          { label: "Collection", href: "/dashboard/accounts/collection" },
-          { label: "Billing History", href: "/dashboard/accounts/history" },
-          { label: "Expenses", href: "/dashboard/accounts/expenses" },
-          { label: "Profit & Loss", href: "/dashboard/accounts/profit-loss" },
-        ],
-      },
-      {
-        label: "Communications",
-        icon: MessageSquare,
-        children: [
-          { label: "SMS Service", href: "/dashboard/communications/sms" },
-          { label: "WhatsApp", href: "/dashboard/communications/whatsapp" },
-        ],
-      },
-      {
-        label: "System Settings",
-        icon: Sliders,
-        children: [
-          { label: "App Users", href: "/dashboard/settings/app-users" },
-          {
-            label: "Payment Gateways",
-            href: "/dashboard/settings/payment-gateways",
-          },
-          { label: "Audit Logs", href: "/dashboard/settings/audit-logs" },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Platform Account",
-    items: [
-      {
-        label: "Business Profile",
-        icon: Building2, // Imported from lucide-react
-        href: "/dashboard/saasportal/profile",
-      },
-      {
-        label: "Portal & Billing",
-        icon: CreditCard,
-        children: [
-          { label: "Subscription Plans", href: "/dashboard/saasportal/subscriptionplans" },
-          { label: "Subscription History", href: "/dashboard/saasportal/subscriptionhistory" },
-          { label: "Invoices & History", href: "/dashboard/saasportal/invoices" },
-        ],
-      },
-      {
-        label: "Support & Feedback",
-        icon: MessageSquare,
-        children: [
-          { label: "Feature Requests & Bugs", href: "/dashboard/saasportal/requests" },
-          { label: "Suggestions & Feedback", href: "/dashboard/saasportal/feedback" },
-        ],
-      },
-    ],
-  }
+const ROLES = {
+  SUPER_ADMIN: "super_admin",
+  INSTITUTE_ADMIN: "institute_admin",
+  INSTRUCTOR: "instructor",
+  STUDENT: "student",
+  GUEST: "guest",
+};
+
+const ADMIN_ROLES = [
+  ROLES.SUPER_ADMIN,
+  ROLES.INSTITUTE_ADMIN,
 ];
 
 /* ============================================================
-    SIDEBAR
+   NAVIGATION
+   active: false hides the item/section without deleting it.
+============================================================ */
+
+const sidebarSections = [
+
+  // ----------------------------------------------------------
+  // COMMON
+  // ----------------------------------------------------------
+
+  {
+    label: "Overview",
+    active: true,
+    items: [
+      {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+        active: true,
+        access: Object.values(ROLES),
+      },
+      {
+        label: "All Courses",
+        href: "/dashboard/admin/courses",
+        icon: BookOpen,
+        active: false,
+        access: Object.values(ROLES),
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // STUDENT
+  // ----------------------------------------------------------
+
+  {
+    label: "My Learning",
+    active: false,
+    items: [
+      {
+        label: "Study Materials",
+        href: "/dashboard/admin/courses",
+        icon: BookMarked,
+        active: false,
+        access: [ROLES.STUDENT],
+      },
+      {
+        label: "Practice & Assessments",
+        href: "/dashboard/assessments/mcq",
+        icon: ClipboardList,
+        active: false,
+        access: [ROLES.STUDENT],
+      },
+      {
+        label: "My Submissions",
+        href: "/dashboard/assessments/submissions",
+        icon: FileText,
+        active: false,
+        access: [ROLES.STUDENT],
+      },
+      {
+        label: "My Results",
+        href: "/dashboard/assessments/submissions",
+        icon: BarChart3,
+        active: false,
+        access: [ROLES.STUDENT],
+      },
+      {
+        label: "My Certificates",
+        href: "/dashboard/assessments/submissions",
+        icon: Award,
+        active: false,
+        access: [ROLES.STUDENT],
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // TEACHER
+  // ----------------------------------------------------------
+
+  {
+    label: "Teaching",
+    active: true,
+    items: [
+      {
+        label: "My Students",
+        href: "/dashboard/clients/manageclients",
+        icon: Users,
+        active: false,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+      {
+        label: "Class Manager",
+        href: "/dashboard/1.teaching/classmanager",
+        icon: Layers,
+        active: true,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+      {
+        label: "Learning Resources",
+        href: "/dashboard/assetviewer",
+        icon: FileText,
+        active: true,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+      {
+        label: "MCQ Question Bank",
+        href: "/dashboard/assessments/mcq",
+        icon: ClipboardList,
+        active: false,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+      {
+        label: "Short Questions",
+        href: "/dashboard/assessments/short",
+        icon: ClipboardList,
+        active: false,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+      {
+        label: "Submissions & Evaluation",
+        href: "/dashboard/assessments/submissions",
+        icon: FileText,
+        active: false,
+        access: [
+          ROLES.SUPER_ADMIN,
+          ROLES.INSTITUTE_ADMIN,
+          ROLES.INSTRUCTOR,
+        ],
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // INSTITUTE MANAGEMENT
+  // ----------------------------------------------------------
+
+  {
+    label: "Student Management",
+    active: true,
+    items: [
+      {
+        label: "Pre-Enroll Students",
+        href: "/dashboard/2.institutemanagement/preenroll/",
+        icon: Users,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Admissions & Batches",
+        href: "/dashboard/2.institutemanagement/admissions/",
+        icon: Users,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Student Profiles",
+        href: "/dashboard/2.institutemanagement/studentprofiles/",
+        icon: Users,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Alumni / Left Students",
+        href: "/dashboard/clients/left",
+        icon: GraduationCap,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Packages & Store",
+        href: "/dashboard/checkoutpage",
+        icon: ShoppingBag,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // EXAMINATIONS & CERTIFICATES
+  // ----------------------------------------------------------
+
+  {
+    label: "Examinations",
+    active: false,
+    items: [
+      {
+        label: "Examination Management",
+        href: "/dashboard/assessments/mcq",
+        icon: ClipboardList,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Results & Reports",
+        href: "/dashboard/assessments/submissions",
+        icon: BarChart3,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Certificates",
+        href: "/dashboard/assessments/submissions",
+        icon: Award,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // FINANCE
+  // ----------------------------------------------------------
+
+  {
+    label: "Finance & Billing",
+    active: true,
+    items: [
+      {
+        label: "My Purchases",
+        href: "/dashboard/purchases",
+        icon: ShoppingBag,
+        active: false,
+        access: Object.values(ROLES),
+      },
+      {
+        label: "Institute Billing",
+        href: "/dashboard/accounts/billing",
+        icon: Wallet,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Revenue Collection",
+        href: "/dashboard/accounts/collection",
+        icon: Wallet,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Financial Reports",
+        href: "/dashboard/accounts/profit-loss",
+        icon: BarChart3,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Payment Gateways",
+        href: "/dashboard/payments",
+        icon: CreditCard,
+        active: false,
+        access: [ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // ADMINISTRATION
+  // ----------------------------------------------------------
+
+  {
+    label: "Administration",
+    active: true,
+    items: [
+      {
+        label: "Institute Profile",
+        href: "/dashboard/4.administration/instituteProfile",
+        icon: Building2,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Staff Management",
+        href: "/dashboard/4.administration/staffmanagement",
+        icon: Settings,
+        active: true,
+        access: ADMIN_ROLES,
+      },
+      {
+        label: "Audit Logs",
+        href: "/dashboard/settings/audit-logs",
+        icon: Sliders,
+        active: false,
+        access: ADMIN_ROLES,
+      },
+    ],
+  },
+
+  // ----------------------------------------------------------
+  // PLATFORM OWNER ONLY
+  // ----------------------------------------------------------
+
+  {
+    label: "Platform Management",
+    active: true,
+    items: [
+      {
+        label: "Institute Directory",
+        href: "/dashboard/institutes",
+        icon: School,
+        active: true,
+        access: [ROLES.SUPER_ADMIN],
+      },
+      {
+        label: "Platform Settings",
+        href: "/dashboard/settings",
+        icon: Settings,
+        active: true,
+        access: [ROLES.SUPER_ADMIN],
+      },
+    ],
+  },
+];
+
+/* ============================================================
+   ROLE LABELS
+============================================================ */
+
+const ROLE_LABELS = {
+  [ROLES.SUPER_ADMIN]: "Platform Owner",
+  [ROLES.INSTITUTE_ADMIN]: "Institute Admin",
+  [ROLES.INSTRUCTOR]: "Teacher",
+  [ROLES.STUDENT]: "Student",
+  [ROLES.GUEST]: "Guest",
+};
+
+/* ============================================================
+   SIDEBAR
 ============================================================ */
 
 const Sidebar = () => {
-  const pathname = usePathname();
-  const router = useRouter();
-
   const { user, logout } = useAuth();
 
-  // Track explicit manual open/close actions by the user
-  const [manualToggles, setManualToggles] = useState({});
+  // Temporary default. Replace before production.
+  const userRole =
+    user?.activeRole ||
+    user?.role ||
+    ROLES.SUPER_ADMIN;
 
-  /* ==========================================================
-      TOGGLE MENU
-  ========================================================== */
+  const isSuperAdmin = userRole === ROLES.SUPER_ADMIN;
 
-  const toggleMenu = (label) => {
-    const isOpen = isMenuOpen(label, sidebarSections);
-    setManualToggles((current) => ({
-      ...current,
-      [label]: !isOpen,
-    }));
-  };
-
-  const isMenuOpen = (label, sections) => {
-    if (manualToggles[label] !== undefined) {
-      return manualToggles[label];
-    }
-
-    // Default: Open automatically if any child matches current path
-    let isOpen = false;
-    sections.forEach((section) => {
-      section.items.forEach((item) => {
-        if (item.label === label && item.children) {
-          isOpen = item.children.some((child) =>
-            child.href === "/dashboard"
-              ? pathname === "/dashboard"
-              : pathname === child.href || pathname.startsWith(`${child.href}/`)
-          );
-        }
-      });
-    });
-    return isOpen;
-  };
-
-  /* ==========================================================
-      LOGOUT
-  ========================================================== */
+  // Apply section status, item status and role permissions.
+  const visibleSections = sidebarSections
+    .filter((section) => section.active !== false)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) =>
+          item.active !== false &&
+          (isSuperAdmin || item.access.includes(userRole))
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 
   const handleLogout = async () => {
     try {
-      if (logout) await logout();
-      router.replace("/login");
+      if (logout) {
+        await logout();
+      }
     } catch (error) {
       console.error("Logout failed:", error);
     }
   };
 
-  /* ==========================================================
-      USER
-  ========================================================== */
+  const displayName =
+    user?.displayName ||
+    user?.email?.split("@")[0] ||
+    "Guest";
 
-  const displayName = user?.displayName || user?.email?.split("@")[0] || "User";
   const initial = displayName.charAt(0).toUpperCase();
-
-  /* ==========================================================
-      RENDER
-  ========================================================== */
 
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-white">
-      {/* BRAND */}
-      <div className="flex h-16 shrink-0 items-center border-b border-zinc-100 px-5">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-950 text-sm font-bold text-white">
-            I
-          </div>
 
-          <div>
-            <p className="text-lg font-bold leading-none tracking-tight text-zinc-950">
-              ISP Admin
-            </p>
-            <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-              Management Portal
-            </p>
-          </div>
-        </Link>
-      </div>
+      {/* BRANDING */}
+
+      <Link
+        href="/"
+        className="flex items-center gap-3 border-b border-zinc-100 p-4 transition hover:bg-zinc-50"
+      >
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-950 text-white">
+          <GraduationCap size={19} />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-bold text-zinc-900">
+            TVET LMS Portal
+          </p>
+
+          <p className="truncate text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+            Learning Management
+          </p>
+        </div>
+      </Link>
 
       {/* NAVIGATION */}
-      <nav className="flex-1 overflow-y-auto px-3 py-5">
-        {sidebarSections.map((section) => (
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+        {visibleSections.map((section) => (
           <div key={section.label} className="mb-6 last:mb-0">
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               {section.label}
             </p>
 
@@ -307,81 +477,13 @@ const Sidebar = () => {
               {section.items.map((item) => {
                 const Icon = item.icon;
 
-                /* SUBMENU ITEM */
-                if (item.children) {
-                  const isOpen = isMenuOpen(item.label, sidebarSections);
-
-                  const hasActiveChild = item.children.some((child) =>
-                    child.href === "/dashboard"
-                      ? pathname === "/dashboard"
-                      : pathname === child.href || pathname.startsWith(`${child.href}/`)
-                  );
-
-                  return (
-                    <div key={item.label}>
-                      <button
-                        type="button"
-                        onClick={() => toggleMenu(item.label)}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition cursor-pointer ${hasActiveChild
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
-                          }`}
-                      >
-                        <Icon size={17} />
-                        <span className="flex-1 text-left">{item.label}</span>
-                        <ChevronDown
-                          size={15}
-                          className={`transition-transform ${isOpen ? "rotate-180" : ""
-                            }`}
-                        />
-                      </button>
-
-                      {/* Submenu Dropdown */}
-                      {isOpen && (
-                        <div className="ml-4 mt-1 space-y-1 border-l border-zinc-200 pl-3">
-                          {item.children.map((child) => {
-                            const isActive =
-                              child.href === "/dashboard"
-                                ? pathname === "/dashboard"
-                                : pathname === child.href ||
-                                pathname.startsWith(`${child.href}/`);
-
-                            return (
-                              <Link
-                                key={child.href}
-                                href={child.href}
-                                className={`block rounded-md px-3 py-2 text-sm transition ${isActive
-                                  ? "bg-zinc-950 font-medium text-white"
-                                  : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950"
-                                  }`}
-                              >
-                                {child.label}
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                }
-
-                /* NORMAL LINK ITEM */
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`);
-
                 return (
                   <Link
-                    key={item.href}
+                    key={`${section.label}-${item.label}`}
                     href={item.href}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${isActive
-                      ? "bg-zinc-950 text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
-                      }`}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950"
                   >
-                    <Icon size={17} />
+                    <Icon size={17} strokeWidth={1.8} />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -391,8 +493,10 @@ const Sidebar = () => {
         ))}
       </nav>
 
-      {/* USER & LOGOUT */}
+      {/* USER PROFILE */}
+
       <div className="shrink-0 border-t border-zinc-100 p-3">
+
         <Link
           href="/dashboard/profile"
           className="flex items-center gap-3 rounded-lg p-2.5 transition hover:bg-zinc-100"
@@ -416,20 +520,26 @@ const Sidebar = () => {
             <p className="truncate text-sm font-semibold text-zinc-900">
               {displayName}
             </p>
-            <p className="truncate text-xs text-zinc-500">{user?.email || "admin@isp.com"}</p>
+
+            <p className="truncate text-xs text-zinc-500">
+              {ROLE_LABELS[userRole] || "User"}
+            </p>
           </div>
 
           <User size={16} className="shrink-0 text-zinc-400" />
         </Link>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 cursor-pointer"
-        >
-          <LogOut size={17} />
-          Sign out
-        </button>
+        {user && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+          >
+            <LogOut size={17} />
+            Sign out
+          </button>
+        )}
+
       </div>
     </aside>
   );
