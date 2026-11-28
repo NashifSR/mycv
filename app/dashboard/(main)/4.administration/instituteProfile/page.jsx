@@ -21,6 +21,7 @@ import {
   BookOpen,
   ShieldCheck,
   ImageOff,
+  AtSign,
 } from "lucide-react";
 
 import { auth } from "@/Auth/lib/firebase";
@@ -31,16 +32,34 @@ import UniversalDataCollectionTemplate from "@/API/ui/UniversalDataCollectionTem
    CONSTANTS
 ============================================================ */
 
-const INSTITUTE_TYPE = "madrasa";
+const DEFAULT_INSTITUTE_TYPE = "school";
 const PROFILE_ASSET_TYPE = "institute_profile";
 
+const INSTITUTE_TYPES = [
+  { label: "School (Primary / Secondary)", value: "school" },
+  { label: "Madrasa (Qawmi / Alia / Hifz)", value: "madrasa" },
+  { label: "College (Higher Secondary / Degree)", value: "college" },
+  { label: "School & College", value: "school_and_college" },
+  { label: "Technical & Vocational Institute", value: "technical" },
+];
+
 const PROGRAMMES = [
+  { label: "Pre-Primary / Kindergarten", value: "pre_primary" },
+  { label: "Primary Education (Class 1–5)", value: "primary" },
+  { label: "Junior Secondary (Class 6–8)", value: "junior_secondary" },
+  { label: "Secondary / SSC (Class 9–10)", value: "secondary" },
+  { label: "Higher Secondary / HSC (Class 11–12)", value: "higher_secondary" },
+
+  { label: "SSC Vocational", value: "ssc_vocational" },
+  { label: "HSC Vocational / BM", value: "hsc_vocational" },
+  { label: "Diploma in Engineering / Technical", value: "diploma" },
+  { label: "Short Trade / Skill Course", value: "short_course" },
+
   { label: "Qawmi Madrasa (Kitab)", value: "qawmi" },
-  { label: "Alia Madrasa", value: "alia" },
+  { label: "Alia Madrasa (Ebtedayee / Dakhil / Alim)", value: "alia" },
   { label: "Hifz-ul-Quran", value: "hifz" },
   { label: "Nazera Quran", value: "nazera" },
   { label: "Noorani / Qaida", value: "noorani" },
-  { label: "General Education", value: "general" },
 ];
 
 /* ============================================================
@@ -53,7 +72,14 @@ const INSTITUTE_FIELDS = [
     label: "Institute Name",
     type: "text",
     required: true,
-    placeholder: "Enter the official institute name",
+    placeholder: "New Populer High School",
+  },
+  {
+    name: "handler",
+    label: "Institute Handler",
+    type: "text",
+    required: true,
+    placeholder: "newpopulerhighschool",
   },
   {
     name: "shortName",
@@ -64,9 +90,10 @@ const INSTITUTE_FIELDS = [
   {
     name: "instituteType",
     label: "Institute Type",
-    type: "text",
+    type: "select",
     required: true,
-    defaultValue: INSTITUTE_TYPE,
+    options: INSTITUTE_TYPES,
+    defaultValue: DEFAULT_INSTITUTE_TYPE,
   },
   {
     name: "logo",
@@ -76,9 +103,9 @@ const INSTITUTE_FIELDS = [
   },
   {
     name: "registrationNumber",
-    label: "Registration Number",
+    label: "EIIN / Registration Number",
     type: "text",
-    placeholder: "Madrasa registration number",
+    placeholder: "e.g. EIIN, Board Code, or Registration Number",
   },
   {
     name: "establishedYear",
@@ -117,7 +144,7 @@ const INSTITUTE_FIELDS = [
   // ADDRESS
   {
     name: "address.village",
-    label: "Village / Area",
+    label: "Village / Area / Road",
     type: "text",
   },
   {
@@ -127,7 +154,7 @@ const INSTITUTE_FIELDS = [
   },
   {
     name: "address.upazila",
-    label: "Upazila",
+    label: "Upazila / Thana",
     type: "text",
   },
   {
@@ -147,13 +174,13 @@ const INSTITUTE_FIELDS = [
     name: "headName",
     label: "Head of Institute",
     type: "text",
-    placeholder: "Principal / Headteacher / Muhtamim",
+    placeholder: "Principal / Headteacher / Muhtamim / Superintendent",
   },
   {
     name: "headDesignation",
     label: "Designation",
     type: "text",
-    placeholder: "e.g. Principal, Muhtamim",
+    placeholder: "e.g. Principal, Headteacher, Muhtamim",
   },
   {
     name: "headPhone",
@@ -174,19 +201,19 @@ const INSTITUTE_FIELDS = [
     name: "academicSettings.currentAcademicYear",
     label: "Current Academic Year",
     type: "text",
-    placeholder: "e.g. 2027",
+    placeholder: "e.g. 2026 or 2026-2027",
   },
   {
     name: "academicSettings.academicYearStart",
     label: "Academic Year Start",
     type: "text",
-    placeholder: "e.g. January",
+    placeholder: "e.g. January or July",
   },
   {
     name: "academicSettings.academicYearEnd",
     label: "Academic Year End",
     type: "text",
-    placeholder: "e.g. December",
+    placeholder: "e.g. December or June",
   },
 
   // OTHER
@@ -203,7 +230,6 @@ const INSTITUTE_FIELDS = [
    HELPERS
 ============================================================ */
 
-// Handles a URL string, Cloudinary object, or array containing an image.
 const getImageUrl = (value) => {
   if (!value) return "";
 
@@ -242,8 +268,9 @@ const getProfileData = (asset) => {
 
   return {
     name: data.name || "",
+    handler: (data.handler || "").toLowerCase(),
     shortName: data.shortName || "",
-    instituteType: data.instituteType || INSTITUTE_TYPE,
+    instituteType: data.instituteType || DEFAULT_INSTITUTE_TYPE,
     logo: getImageUrl(data.logo),
 
     registrationNumber: data.registrationNumber || "",
@@ -266,9 +293,7 @@ const getProfileData = (asset) => {
     headDesignation: data.headDesignation || "",
     headPhone: data.headPhone || "",
 
-    programmes: Array.isArray(data.programmes)
-      ? data.programmes
-      : [],
+    programmes: Array.isArray(data.programmes) ? data.programmes : [],
 
     academicSettings: {
       currentAcademicYear:
@@ -295,6 +320,20 @@ const formatAddress = (address = {}) =>
     .filter(Boolean)
     .join(", ");
 
+const formatInstituteType = (value) => {
+  if (!value) return "";
+
+  const typeValue =
+    typeof value === "object"
+      ? value.value || value.name || value.label
+      : value;
+
+  return (
+    INSTITUTE_TYPES.find((item) => item.value === typeValue)?.label ||
+    typeValue.replace(/_/g, " ")
+  );
+};
+
 const formatProgramme = (value) => {
   if (!value) return "";
 
@@ -313,17 +352,10 @@ const formatProgramme = (value) => {
    IMAGE COMPONENT
 ============================================================ */
 
-const InstituteLogo = ({
-  src,
-  name = "Institute",
-  size = "large",
-}) => {
+const InstituteLogo = ({ src, name = "Institute", size = "large" }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
-  const dimensions =
-    size === "small"
-      ? "h-12 w-12"
-      : "h-20 w-20";
+  const dimensions = size === "small" ? "h-12 w-12" : "h-20 w-20";
 
   return (
     <div
@@ -412,10 +444,23 @@ const InstituteProfile = () => {
   const formInitialData = useMemo(
     () => ({
       ...profileData,
-      instituteType: INSTITUTE_TYPE,
+      instituteType: profileData.instituteType || DEFAULT_INSTITUTE_TYPE,
       status: profileData.status || "active",
     }),
     [profileData]
+  );
+
+  /* ----------------------------------------------------------
+     FORM FIELDS
+     Handler is only available during profile creation.
+  ---------------------------------------------------------- */
+
+  const editableFields = useMemo(
+    () =>
+      profileAsset
+        ? INSTITUTE_FIELDS.filter((field) => field.name !== "handler")
+        : INSTITUTE_FIELDS,
+    [profileAsset]
   );
 
   /* ----------------------------------------------------------
@@ -453,10 +498,7 @@ const InstituteProfile = () => {
     return (
       <main className="min-h-screen bg-zinc-50 p-6">
         <div className="mx-auto max-w-md rounded-xl border border-zinc-200 bg-white p-8 text-center">
-          <ShieldCheck
-            size={28}
-            className="mx-auto text-zinc-400"
-          />
+          <ShieldCheck size={28} className="mx-auto text-zinc-400" />
 
           <h2 className="mt-4 font-semibold text-zinc-900">
             Authentication Required
@@ -477,7 +519,6 @@ const InstituteProfile = () => {
   return (
     <main className="min-h-screen bg-zinc-50/50 p-6">
       <div className="mx-auto max-w-5xl space-y-6">
-
         {/* HEADER */}
 
         <div>
@@ -496,8 +537,7 @@ const InstituteProfile = () => {
           <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <AlertCircle size={15} />
-              {assetsError.message ||
-                "Unable to load institute profile."}
+              {assetsError.message || "Unable to load institute profile."}
             </div>
 
             <button
@@ -517,7 +557,6 @@ const InstituteProfile = () => {
           <>
             <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
               <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-
                 <InstituteLogo
                   src={profileData.logo}
                   name={profileData.name}
@@ -535,8 +574,8 @@ const InstituteProfile = () => {
                   )}
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <span className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[10px] font-medium capitalize text-zinc-600">
-                      {profileData.instituteType}
+                    <span className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[10px] font-medium text-zinc-600">
+                      {formatInstituteType(profileData.instituteType)}
                     </span>
 
                     <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-medium capitalize text-emerald-700">
@@ -553,7 +592,6 @@ const InstituteProfile = () => {
                   <Edit3 size={14} />
                   Edit Profile
                 </button>
-
               </div>
             </section>
 
@@ -567,8 +605,24 @@ const InstituteProfile = () => {
               />
 
               <ProfileRow
+                icon={<AtSign size={14} />}
+                label="Institute Handler"
+                value={
+                  profileData.handler
+                    ? `@${profileData.handler}`
+                    : "Not assigned"
+                }
+              />
+
+              <ProfileRow
+                icon={<School size={14} />}
+                label="Institute Type"
+                value={formatInstituteType(profileData.instituteType)}
+              />
+
+              <ProfileRow
                 icon={<BookOpen size={14} />}
-                label="Registration Number"
+                label="EIIN / Registration No."
                 value={profileData.registrationNumber}
               />
 
@@ -653,9 +707,7 @@ const InstituteProfile = () => {
                 label="Programmes"
                 value={
                   profileData.programmes.length
-                    ? profileData.programmes
-                        .map(formatProgramme)
-                        .join(", ")
+                    ? profileData.programmes.map(formatProgramme).join(", ")
                     : "No programmes configured"
                 }
               />
@@ -663,9 +715,7 @@ const InstituteProfile = () => {
               <ProfileRow
                 icon={<CalendarDays size={14} />}
                 label="Current Academic Year"
-                value={
-                  profileData.academicSettings.currentAcademicYear
-                }
+                value={profileData.academicSettings.currentAcademicYear}
               />
 
               <ProfileRow
@@ -695,9 +745,9 @@ const InstituteProfile = () => {
             </h2>
 
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-zinc-500">
-              Add your institute information, contact details and academic
-              programmes. These settings will be used throughout your
-              management dashboard.
+              Add your institute information, contact details, and academic
+              programmes. These settings will configure the available class
+              levels and workflows across your dashboard.
             </p>
 
             <button
@@ -715,7 +765,6 @@ const InstituteProfile = () => {
 
         {showForm && (
           <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-
             <div className="border-b border-zinc-100 px-6 py-4">
               <h2 className="text-sm font-semibold text-zinc-900">
                 {profileAsset
@@ -724,19 +773,78 @@ const InstituteProfile = () => {
               </h2>
 
               <p className="mt-1 text-xs text-zinc-500">
-                Keep this information updated. Your academic programme
-                selection will control the available class levels.
+                Keep this information updated. Your institute type and
+                programme selection will control the available class levels
+                and academic modules.
               </p>
             </div>
 
             <div className="p-4 sm:p-6">
+              {/* HANDLER WARNING - CREATION ONLY */}
+
+              {!profileAsset && (
+                <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle
+                      size={16}
+                      className="mt-0.5 shrink-0 text-amber-600"
+                    />
+
+                    <div>
+                      <p className="text-xs font-semibold text-amber-800">
+                        Choose your institute handler carefully
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-amber-700">
+                        Your institute handler will be used to create login
+                        usernames for teachers and other institution-managed
+                        accounts. For example, a teacher's login ID could be
+                        rahimuddin@yourhandler.
+                      </p>
+
+                      <p className="mt-2 text-xs font-semibold text-amber-800">
+                        This handler cannot be changed after your institute
+                        profile is created.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* HANDLER DISPLAY - EDIT MODE */}
+
+              {profileAsset && (
+                <div className="mb-5 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-zinc-500">
+                      <AtSign size={17} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-zinc-700">
+                        Institute Handler
+                      </p>
+
+                      <p className="mt-1 text-sm font-bold text-zinc-900">
+                        @{profileData.handler || "Not assigned"}
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                        This identifier is permanent and cannot be edited.
+                        It is used for institution-managed login accounts.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <UniversalDataCollectionTemplate
                 key={getAssetId(profileAsset) || "new-institute-profile"}
                 title=""
                 description=""
                 type={PROFILE_ASSET_TYPE}
-                business={INSTITUTE_TYPE}
-                fields={INSTITUTE_FIELDS}
+                business={profileData.instituteType || DEFAULT_INSTITUTE_TYPE}
+                fields={editableFields}
                 initialData={formInitialData}
                 assetId={getAssetId(profileAsset)}
                 redirectTo={null}
@@ -751,10 +859,8 @@ const InstituteProfile = () => {
                 Cancel
               </button>
             </div>
-
           </section>
         )}
-
       </div>
     </main>
   );
@@ -772,9 +878,7 @@ const ProfileSection = ({ title, children }) => (
       </h3>
     </div>
 
-    <div className="divide-y divide-zinc-100">
-      {children}
-    </div>
+    <div className="divide-y divide-zinc-100">{children}</div>
   </section>
 );
 
@@ -786,9 +890,7 @@ const ProfileRow = ({ icon, label, value }) => (
     </div>
 
     <div className="break-words text-xs font-medium text-zinc-800">
-      {value || (
-        <span className="text-zinc-400">Not provided</span>
-      )}
+      {value || <span className="text-zinc-400">Not provided</span>}
     </div>
   </div>
 );

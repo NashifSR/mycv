@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -17,12 +18,7 @@ import {
   Key,
   Image as ImageIcon,
   CalendarDays,
-  FileText,
   MapPin,
-  GraduationCap,
-  Briefcase,
-  Award,
-  Heart,
   Package,
   ArrowRight,
 } from "lucide-react";
@@ -99,10 +95,10 @@ const getRoleLabel = (role) => {
 };
 
 /* ============================================================
-   PRIMARY PROFILE FIELDS
+   PERSONAL PROFILE FIELDS
 
-   Role is deliberately excluded.
-   Users cannot assign or edit their own role.
+   Professional information is managed separately.
+   Role cannot be edited by the user.
 ============================================================ */
 
 const PROFILE_FIELDS = [
@@ -139,54 +135,6 @@ const PROFILE_FIELDS = [
     placeholder: "Your permanent address",
   },
   {
-    name: "highestEducation",
-    label: "Highest Education",
-    type: "text",
-    placeholder: "e.g. Bachelor's Degree",
-  },
-  {
-    name: "educationalInstitution",
-    label: "Educational Institution",
-    type: "text",
-    placeholder: "School, college or university",
-  },
-  {
-    name: "department",
-    label: "Department / Group",
-    type: "text",
-    placeholder: "e.g. Science, Commerce, Computer Technology",
-  },
-  {
-    name: "occupation",
-    label: "Current Occupation",
-    type: "text",
-    placeholder: "e.g. Student, Teacher, Freelancer",
-  },
-  {
-    name: "designation",
-    label: "Designation",
-    type: "text",
-    placeholder: "Your current job title (if applicable)",
-  },
-  {
-    name: "skills",
-    label: "Skills & Expertise",
-    type: "text",
-    placeholder: "e.g. Computer Operation, Graphic Design",
-  },
-  {
-    name: "interests",
-    label: "Interests",
-    type: "textarea",
-    placeholder: "What subjects or activities interest you?",
-  },
-  {
-    name: "bio",
-    label: "About Me",
-    type: "textarea",
-    placeholder: "Write a short introduction about yourself...",
-  },
-  {
     name: "photoURL",
     label: "Profile Photo",
     type: "image",
@@ -206,7 +154,9 @@ const ProfileAvatar = ({ photoURL, name, email }) => {
     setImgError(false);
   }, [photoURL]);
 
-  const fallbackLetter = (name || email || "U").charAt(0).toUpperCase();
+  const fallbackLetter = (name || email || "U")
+    .charAt(0)
+    .toUpperCase();
 
   if (photoURL && !imgError) {
     return (
@@ -291,7 +241,10 @@ const Profile = () => {
      PROFILE DATA
   ======================================================== */
 
-  const profileData = useMemo(() => profileAsset?.data || {}, [profileAsset]);
+  const profileData = useMemo(
+    () => profileAsset?.data || {},
+    [profileAsset]
+  );
 
   const displayName =
     profileData.displayName ||
@@ -304,7 +257,7 @@ const Profile = () => {
       profileData.photoUrl ||
       profileData.profileImage ||
       profileData.image ||
-      user?.photoURL,
+      user?.photoURL
   );
 
   // Role comes ONLY from the user_profile asset.
@@ -315,30 +268,33 @@ const Profile = () => {
   const isPlatformOwner = userRole === "super_admin";
   const isGuest = userRole === "guest";
 
+  /* ========================================================
+     FORM INITIAL DATA
+
+     Preserve existing asset data so that system-managed
+     properties such as role are not accidentally discarded.
+     Only personal fields are editable in this form.
+  ======================================================== */
+
   const formInitialData = useMemo(
     () => ({
-      displayName: profileData.displayName || user?.displayName || "",
+      ...profileData,
+
+      displayName:
+        profileData.displayName || user?.displayName || "",
       phone: profileData.phone || "",
       dateOfBirth: profileData.dateOfBirth || "",
       presentAddress: profileData.presentAddress || "",
       permanentAddress: profileData.permanentAddress || "",
-      highestEducation: profileData.highestEducation || "",
-      educationalInstitution: profileData.educationalInstitution || "",
-      department: profileData.department || "",
-      occupation: profileData.occupation || "",
-      designation: profileData.designation || "",
-      skills: profileData.skills || "",
-      interests: profileData.interests || "",
-      bio: profileData.bio || "",
       photoURL: getImageUrl(
         profileData.photoURL ||
           profileData.photoUrl ||
           profileData.profileImage ||
           profileData.image ||
-          user?.photoURL,
+          user?.photoURL
       ),
     }),
-    [profileData, user],
+    [profileData, user]
   );
 
   /* ========================================================
@@ -399,16 +355,16 @@ const Profile = () => {
   return (
     <main className="min-h-screen bg-zinc-50/50 p-6">
       <div className="mx-auto max-w-4xl space-y-6">
+
         {/* HEADER */}
 
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
-            My Profile
+            Personal Profile
           </h1>
 
           <p className="mt-1 text-xs text-zinc-500">
-            Your primary personal profile. This information stays with your
-            account regardless of which roles or packages you purchase.
+            Manage your basic personal information and account details.
           </p>
         </div>
 
@@ -441,7 +397,9 @@ const Profile = () => {
 
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
           <div className="border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
-            <h2 className="text-xs font-semibold text-zinc-700">User Access</h2>
+            <h2 className="text-xs font-semibold text-zinc-700">
+              User Access
+            </h2>
 
             <p className="mt-0.5 text-[11px] text-zinc-400">
               Your current platform role and available access options.
@@ -493,17 +451,20 @@ const Profile = () => {
           </div>
         </section>
 
-        {/* PERSONAL INFORMATION */}
+        {/* PERSONAL PROFILE */}
 
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+
+          {/* SECTION HEADER */}
+
           <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
             <div>
               <h2 className="text-xs font-semibold text-zinc-700">
-                Primary Personal Profile
+                Personal Information
               </h2>
 
               <p className="mt-0.5 text-[11px] text-zinc-400">
-                Your personal information across the platform.
+                Your basic personal details.
               </p>
             </div>
 
@@ -540,7 +501,7 @@ const Profile = () => {
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[10px] font-medium text-zinc-600">
                   <User size={11} />
-                  Primary Profile
+                  Personal Profile
                 </span>
 
                 {user.emailVerified && (
@@ -557,7 +518,6 @@ const Profile = () => {
 
           {profileAsset && !showForm && (
             <div className="border-t border-zinc-100">
-              {/* PERSONAL DETAILS */}
 
               <ProfileSection title="Personal Details">
                 <ProfileRow
@@ -579,9 +539,15 @@ const Profile = () => {
                 />
 
                 <ProfileRow
-                  icon={<FileText size={14} />}
-                  label="About Me"
-                  value={profileData.bio}
+                  icon={<MapPin size={14} />}
+                  label="Present Address"
+                  value={profileData.presentAddress}
+                />
+
+                <ProfileRow
+                  icon={<MapPin size={14} />}
+                  label="Permanent Address"
+                  value={profileData.permanentAddress}
                 />
 
                 <ProfileRow
@@ -610,71 +576,6 @@ const Profile = () => {
                 />
               </ProfileSection>
 
-              {/* CONTACT DETAILS */}
-
-              <ProfileSection title="Contact Information">
-                <ProfileRow
-                  icon={<MapPin size={14} />}
-                  label="Present Address"
-                  value={profileData.presentAddress}
-                />
-
-                <ProfileRow
-                  icon={<MapPin size={14} />}
-                  label="Permanent Address"
-                  value={profileData.permanentAddress}
-                />
-              </ProfileSection>
-
-              {/* EDUCATION */}
-
-              <ProfileSection title="Education">
-                <ProfileRow
-                  icon={<GraduationCap size={14} />}
-                  label="Highest Education"
-                  value={profileData.highestEducation}
-                />
-
-                <ProfileRow
-                  icon={<GraduationCap size={14} />}
-                  label="Institution"
-                  value={profileData.educationalInstitution}
-                />
-
-                <ProfileRow
-                  icon={<FileText size={14} />}
-                  label="Department / Group"
-                  value={profileData.department}
-                />
-              </ProfileSection>
-
-              {/* PROFESSIONAL INFORMATION */}
-
-              <ProfileSection title="Professional Information">
-                <ProfileRow
-                  icon={<Briefcase size={14} />}
-                  label="Occupation"
-                  value={profileData.occupation}
-                />
-
-                <ProfileRow
-                  icon={<Award size={14} />}
-                  label="Designation"
-                  value={profileData.designation}
-                />
-
-                <ProfileRow
-                  icon={<Award size={14} />}
-                  label="Skills & Expertise"
-                  value={profileData.skills}
-                />
-
-                <ProfileRow
-                  icon={<Heart size={14} />}
-                  label="Interests"
-                  value={profileData.interests}
-                />
-              </ProfileSection>
             </div>
           )}
 
@@ -687,13 +588,12 @@ const Profile = () => {
               </div>
 
               <h3 className="mt-3 text-sm font-semibold text-zinc-800">
-                Create Your Primary Profile
+                Create Your Personal Profile
               </h3>
 
               <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-zinc-500">
-                Your login account is active, but you haven't created your
-                primary profile yet. Complete it when you're ready to purchase
-                access to the platform.
+                Add your basic personal information to complete your account
+                profile.
               </p>
 
               <button
@@ -702,7 +602,7 @@ const Profile = () => {
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-zinc-800"
               >
                 <Plus size={14} />
-                Create Primary Profile
+                Create Personal Profile
               </button>
             </div>
           )}
@@ -714,10 +614,10 @@ const Profile = () => {
               <UniversalDataCollectionTemplate
                 title={
                   profileAsset
-                    ? "Edit Primary Profile"
-                    : "Create Primary Profile"
+                    ? "Edit Personal Profile"
+                    : "Create Personal Profile"
                 }
-                description="This is your permanent personal profile. You won't need to create another one when purchasing different roles or packages."
+                description="Enter your basic personal information. Your professional information is managed separately."
                 type="user_profile"
                 fields={PROFILE_FIELDS}
                 initialData={formInitialData}
@@ -775,6 +675,7 @@ const Profile = () => {
             />
           </div>
         </section>
+
       </div>
     </main>
   );
@@ -793,7 +694,9 @@ const ProfileSection = ({ title, children }) => {
         </h3>
       </div>
 
-      <div className="divide-y divide-zinc-100">{children}</div>
+      <div className="divide-y divide-zinc-100">
+        {children}
+      </div>
     </div>
   );
 };
@@ -806,7 +709,9 @@ const ProfileRow = ({ icon, label, value, mono = false }) => {
   return (
     <div className="flex flex-col gap-1.5 px-6 py-3.5 sm:flex-row sm:items-center">
       <div className="flex w-48 shrink-0 items-center gap-2 text-xs font-medium text-zinc-500">
-        {icon && <span className="text-zinc-400">{icon}</span>}
+        {icon && (
+          <span className="text-zinc-400">{icon}</span>
+        )}
 
         <span>{label}</span>
       </div>
@@ -816,7 +721,11 @@ const ProfileRow = ({ icon, label, value, mono = false }) => {
           mono ? "font-mono text-zinc-600" : ""
         }`}
       >
-        {value || <span className="text-zinc-400">Not provided</span>}
+        {value || (
+          <span className="text-zinc-400">
+            Not provided
+          </span>
+        )}
       </div>
     </div>
   );

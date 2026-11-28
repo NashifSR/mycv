@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useContext, useMemo, useState } from "react";
@@ -6,7 +7,6 @@ import {
   Plus,
   Users,
   UserCheck,
-  UserX,
   Clock,
   Edit3,
   Eye,
@@ -17,9 +17,7 @@ import {
   BriefcaseBusiness,
   Phone,
   Mail,
-  CalendarDays,
   Wallet,
-  Building2,
   Filter,
 } from "lucide-react";
 
@@ -340,7 +338,6 @@ const StaffProfileModal = ({ staff, onClose, onEdit }) => {
   if (!staff) return null;
 
   const data = staff.data || {};
-
   const salary = getNetSalary(staff);
 
   return (
@@ -431,7 +428,10 @@ const StaffProfileModal = ({ staff, onClose, onEdit }) => {
               <ProfileItem label="Address" value={data.address} />
             </ProfileSection>
 
-            <ProfileSection title="Employment Information" icon={BriefcaseBusiness}>
+            <ProfileSection
+              title="Employment Information"
+              icon={BriefcaseBusiness}
+            >
               <ProfileItem label="Department" value={data.department} />
               <ProfileItem label="Designation" value={data.designation} />
               <ProfileItem
@@ -475,10 +475,7 @@ const StaffProfileModal = ({ staff, onClose, onEdit }) => {
                 label="Payment Method"
                 value={data.salaryPaymentMethod?.replace("_", " ")}
               />
-              <ProfileItem
-                label="Bank / Wallet"
-                value={data.bankOrWallet}
-              />
+              <ProfileItem label="Bank / Wallet" value={data.bankOrWallet} />
             </ProfileSection>
 
             <ProfileSection title="Emergency Contact" icon={Phone}>
@@ -691,12 +688,6 @@ const StaffManagement = () => {
       (staff) => staff.data?.employmentStatus === "on_leave"
     ).length;
 
-    const inactive = staffMembers.filter((staff) =>
-      ["inactive", "terminated"].includes(
-        staff.data?.employmentStatus
-      )
-    ).length;
-
     const monthlySalary = staffMembers
       .filter(
         (staff) =>
@@ -710,7 +701,6 @@ const StaffManagement = () => {
       total: staffMembers.length,
       active,
       onLeave,
-      inactive,
       monthlySalary,
     };
   }, [staffMembers]);
@@ -742,11 +732,7 @@ const StaffManagement = () => {
         departmentFilter === "all" ||
         data.department === departmentFilter;
 
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesDepartment
-      );
+      return matchesSearch && matchesStatus && matchesDepartment;
     });
   }, [
     staffMembers,
@@ -801,7 +787,7 @@ const StaffManagement = () => {
   // ----------------------------------------------------------
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="w-full min-w-0 space-y-5 px-4 py-5 pb-10 sm:px-5 lg:px-6">
       {/* HEADER */}
 
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -1169,3 +1155,4 @@ const StaffManagement = () => {
 };
 
 export default StaffManagement;
+  

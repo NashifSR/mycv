@@ -1,8 +1,9 @@
-
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 import {
   LayoutDashboard,
@@ -13,7 +14,7 @@ import {
   Sliders,
   CreditCard,
   LogOut,
-  User,
+  ChevronRight,
   GraduationCap,
   FileText,
   ClipboardList,
@@ -24,6 +25,8 @@ import {
   Award,
   BarChart3,
   School,
+  Menu,
+  X,
 } from "lucide-react";
 
 import useAuth from "@/Auth/hooks/useAuth";
@@ -40,10 +43,7 @@ const ROLES = {
   GUEST: "guest",
 };
 
-const ADMIN_ROLES = [
-  ROLES.SUPER_ADMIN,
-  ROLES.INSTITUTE_ADMIN,
-];
+const ADMIN_ROLES = [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN];
 
 /* ============================================================
    NAVIGATION
@@ -51,7 +51,6 @@ const ADMIN_ROLES = [
 ============================================================ */
 
 const sidebarSections = [
-
   // ----------------------------------------------------------
   // COMMON
   // ----------------------------------------------------------
@@ -136,66 +135,42 @@ const sidebarSections = [
         href: "/dashboard/clients/manageclients",
         icon: Users,
         active: false,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
       {
         label: "Class Manager",
         href: "/dashboard/1.teaching/classmanager",
         icon: Layers,
         active: true,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
       {
         label: "Learning Resources",
         href: "/dashboard/assetviewer",
         icon: FileText,
         active: true,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
       {
         label: "MCQ Question Bank",
         href: "/dashboard/assessments/mcq",
         icon: ClipboardList,
         active: false,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
       {
         label: "Short Questions",
         href: "/dashboard/assessments/short",
         icon: ClipboardList,
         active: false,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
       {
         label: "Submissions & Evaluation",
         href: "/dashboard/assessments/submissions",
         icon: FileText,
         active: false,
-        access: [
-          ROLES.SUPER_ADMIN,
-          ROLES.INSTITUTE_ADMIN,
-          ROLES.INSTRUCTOR,
-        ],
+        access: [ROLES.SUPER_ADMIN, ROLES.INSTITUTE_ADMIN, ROLES.INSTRUCTOR],
       },
     ],
   },
@@ -294,22 +269,22 @@ const sidebarSections = [
         access: Object.values(ROLES),
       },
       {
-        label: "Institute Billing",
-        href: "/dashboard/accounts/billing",
+        label: "Institute Dashboard",
+        href: "/dashboard/3.billingandrevenue/institutebilling",
         icon: Wallet,
         active: true,
         access: ADMIN_ROLES,
       },
       {
         label: "Revenue Collection",
-        href: "/dashboard/accounts/collection",
+        href: "/dashboard/3.billingandrevenue/revenuecollection",
         icon: Wallet,
         active: true,
         access: ADMIN_ROLES,
       },
       {
         label: "Financial Reports",
-        href: "/dashboard/accounts/profit-loss",
+        href: "/dashboard/3.billingandrevenue/revenueprofit-loss",
         icon: BarChart3,
         active: true,
         access: ADMIN_ROLES,
@@ -395,19 +370,50 @@ const ROLE_LABELS = {
 };
 
 /* ============================================================
+   ACTIVE LINK HELPER
+============================================================ */
+
+const isLinkActive = (pathname, href) => {
+  const clean = href.replace(/\/+$/, "") || "/";
+
+  // Dashboard home should only match exactly.
+  if (clean === "/dashboard") return pathname === clean;
+
+  return pathname === clean || pathname.startsWith(`${clean}/`);
+};
+
+/* ============================================================
    SIDEBAR
 ============================================================ */
 
 const Sidebar = () => {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   // Temporary default. Replace before production.
-  const userRole =
-    user?.activeRole ||
-    user?.role ||
-    ROLES.SUPER_ADMIN;
+  // NOTE: users without a role currently see EVERYTHING.
+  const userRole = user?.activeRole || user?.role || ROLES.SUPER_ADMIN;
 
   const isSuperAdmin = userRole === ROLES.SUPER_ADMIN;
+
+  // Close the mobile drawer after navigating.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Close the mobile drawer with the Escape key.
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   // Apply section status, item status and role permissions.
   const visibleSections = sidebarSections
@@ -417,89 +423,119 @@ const Sidebar = () => {
       items: section.items.filter(
         (item) =>
           item.active !== false &&
-          (isSuperAdmin || item.access.includes(userRole))
+          (isSuperAdmin || item.access.includes(userRole)),
       ),
     }))
     .filter((section) => section.items.length > 0);
 
   const handleLogout = async () => {
     try {
-      if (logout) {
-        await logout();
-      }
+      if (logout) await logout();
     } catch (error) {
       console.error("Logout failed:", error);
     }
   };
 
   const displayName =
-    user?.displayName ||
-    user?.email?.split("@")[0] ||
-    "Guest";
+    user?.displayName || user?.email?.split("@")[0] || "Guest";
 
   const initial = displayName.charAt(0).toUpperCase();
 
-  return (
-    <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-zinc-200 bg-white">
+  // ----------------------------------------------------------
+  // SHARED CONTENT (used by desktop and mobile)
+  // ----------------------------------------------------------
 
+  const content = (
+    <>
       {/* BRANDING */}
 
-      <Link
-        href="/"
-        className="flex items-center gap-3 border-b border-zinc-100 p-4 transition hover:bg-zinc-50"
-      >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-950 text-white">
-          <GraduationCap size={19} />
-        </div>
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-200/70 px-4">
+        <Link href="/" className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-sm">
+            <GraduationCap size={19} />
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-zinc-900">
-            TVET LMS Portal
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold leading-tight text-zinc-900">
+              TVET LMS
+            </p>
+            <p className="truncate text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+              Learning Management
+            </p>
+          </div>
+        </Link>
 
-          <p className="truncate text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-            Learning Management
-          </p>
-        </div>
-      </Link>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          aria-label="Close menu"
+          className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 lg:hidden"
+        >
+          <X size={18} />
+        </button>
+      </div>
 
       {/* NAVIGATION */}
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+      <nav
+        aria-label="Main navigation"
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:transparent_transparent] hover:[scrollbar-color:#d4d4d8_transparent]"
+      >
         {visibleSections.map((section) => (
-          <div key={section.label} className="mb-6 last:mb-0">
-
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+          <div key={section.label} className="mb-5 last:mb-0">
+            <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
               {section.label}
             </p>
 
-            <div className="space-y-1">
+            <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const active = isLinkActive(pathname, item.href);
 
                 return (
-                  <Link
-                    key={`${section.label}-${item.label}`}
-                    href={item.href}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950"
-                  >
-                    <Icon size={17} strokeWidth={1.8} />
-                    <span>{item.label}</span>
-                  </Link>
+                  <li key={`${section.label}-${item.label}`}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                        active
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+                      }`}
+                    >
+                      {/* Active indicator */}
+                      <span
+                        className={`absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-zinc-900 transition-opacity ${
+                          active ? "opacity-100" : "opacity-0"
+                        }`}
+                      />
+
+                      <Icon
+                        size={17}
+                        strokeWidth={active ? 2.2 : 1.8}
+                        className={
+                          active
+                            ? "text-zinc-900"
+                            : "text-zinc-400 group-hover:text-zinc-700"
+                        }
+                      />
+
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         ))}
       </nav>
 
       {/* USER PROFILE */}
 
-      <div className="shrink-0 border-t border-zinc-100 p-3">
-
+      <div className="shrink-0 border-t border-zinc-200/70 p-3">
         <Link
           href="/dashboard/profile"
-          className="flex items-center gap-3 rounded-lg p-2.5 transition hover:bg-zinc-100"
+          className="group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
         >
           {user?.photoURL ? (
             <Image
@@ -507,7 +543,7 @@ const Sidebar = () => {
               alt={displayName}
               width={36}
               height={36}
-              className="h-9 w-9 shrink-0 rounded-full object-cover"
+              className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-zinc-200"
               unoptimized
             />
           ) : (
@@ -520,28 +556,69 @@ const Sidebar = () => {
             <p className="truncate text-sm font-semibold text-zinc-900">
               {displayName}
             </p>
-
             <p className="truncate text-xs text-zinc-500">
               {ROLE_LABELS[userRole] || "User"}
             </p>
           </div>
 
-          <User size={16} className="shrink-0 text-zinc-400" />
+          <ChevronRight
+            size={15}
+            className="shrink-0 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-zinc-500"
+          />
         </Link>
 
         {user && (
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+            className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-600"
           >
-            <LogOut size={17} />
+            <LogOut size={16} />
             Sign out
           </button>
         )}
-
       </div>
-    </aside>
+    </>
+  );
+
+  // ----------------------------------------------------------
+  // RENDER
+  // ----------------------------------------------------------
+
+  return (
+    <>
+      {/* DESKTOP: pinned to the viewport, does not scroll with the page */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col self-start border-r border-zinc-200/70 bg-white lg:flex">
+        {content}
+      </aside>
+
+      {/* MOBILE: menu button */}
+      <button
+        type="button"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open menu"
+        className="fixed left-3 top-3 z-40 rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 shadow-sm lg:hidden"
+      >
+        <Menu size={18} />
+      </button>
+
+      {/* MOBILE: backdrop */}
+      <div
+        onClick={() => setMobileOpen(false)}
+        className={`fixed inset-0 z-40 bg-zinc-950/40 backdrop-blur-sm transition-opacity lg:hidden ${
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      {/* MOBILE: drawer */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl transition-transform duration-200 lg:hidden ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {content}
+      </aside>
+    </>
   );
 };
 
