@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -17,10 +16,8 @@ import {
   Activity,
   Phone,
   Mail,
-  MapPin,
   UserRound,
   CalendarDays,
-  Building2,
 } from "lucide-react";
 
 import useAuth from "@/Auth/hooks/useAuth";
@@ -32,14 +29,36 @@ import useAssets from "@/API/useAssets";
 
 const getData = (asset) => asset?.data || asset || {};
 
-const getId = (asset) =>
-  asset?.id || asset?._id || getData(asset)?.id;
+const getId = (asset) => asset?.id || asset?._id || getData(asset)?.id;
 
-const getStatus = (asset) =>
-  String(getData(asset)?.status || "").toLowerCase();
+const getStatus = (asset) => String(getData(asset)?.status || "").toLowerCase();
 
-const formatNumber = (value) =>
-  Number(value || 0).toLocaleString();
+const getImageUrl = (value) => {
+  if (!value) return "";
+
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (Array.isArray(value)) {
+    return getImageUrl(value[0]);
+  }
+
+  if (typeof value === "object") {
+    return (
+      value.secure_url ||
+      value.url ||
+      value.imageUrl ||
+      value.src ||
+      getImageUrl(value.data) ||
+      ""
+    );
+  }
+
+  return "";
+};
+
+const formatNumber = (value) => Number(value || 0).toLocaleString();
 
 const formatDate = (value) => {
   if (!value) return "Recently";
@@ -82,10 +101,7 @@ const getAddress = (address) => {
 const getTimestamp = (asset) => {
   const data = getData(asset);
   const value =
-    data.createdAt ||
-    asset?.createdAt ||
-    data.admissionDate ||
-    data.time;
+    data.createdAt || asset?.createdAt || data.admissionDate || data.time;
 
   const timestamp = new Date(value || 0).getTime();
 
@@ -98,6 +114,7 @@ const getTimestamp = (asset) => {
 
 const DashboardPage = () => {
   const { user } = useAuth();
+  const [logoError, setLogoError] = useState(false);
 
   /* ----------------------------------------------------------
      INSTITUTE PROFILE
@@ -153,10 +170,9 @@ const DashboardPage = () => {
      ACTIVITY LOGS
   ---------------------------------------------------------- */
 
-  const {
-    assets: activities = [],
-    loading: loadingActivities,
-  } = useAssets({ type: "activity_log" });
+  const { assets: activities = [], loading: loadingActivities } = useAssets({
+    type: "activity_log",
+  });
 
   /* ----------------------------------------------------------
      LOADING AND ERRORS
@@ -184,37 +200,38 @@ const DashboardPage = () => {
   const instituteProfile = useMemo(() => {
     if (!user) return null;
 
-    return instituteProfiles.find((asset) => {
-      const data = getData(asset);
+    return (
+      instituteProfiles.find((asset) => {
+        const data = getData(asset);
 
-      return (
-        asset?.ownerId === user.uid ||
-        data.ownerId === user.uid ||
-        asset?.email === user.email ||
-        data.email === user.email
-      );
-    }) || null;
+        return (
+          asset?.ownerId === user.uid ||
+          data.ownerId === user.uid ||
+          asset?.email === user.email ||
+          data.email === user.email
+        );
+      }) || null
+    );
   }, [instituteProfiles, user]);
 
   const institute = getData(instituteProfile);
 
-  const instituteName =
-    institute.name || "Institute Profile Not Set Up";
+  const instituteLogo = getImageUrl(institute?.logo);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [instituteLogo]);
+
+  const instituteName = institute.name || "Institute Profile Not Set Up";
 
   const instituteAddress = getAddress(institute.address);
 
   const academicYear =
-    institute.academicSettings?.currentAcademicYear ||
-    "Not configured";
+    institute.academicSettings?.currentAcademicYear || "Not configured";
 
   const programmes = Array.isArray(institute.programmes)
     ? institute.programmes
     : [];
-
-  const displayName =
-    user?.displayName ||
-    user?.email?.split("@")[0] ||
-    "Administrator";
 
   /* ----------------------------------------------------------
      STUDENT COUNTS
@@ -291,22 +308,20 @@ const DashboardPage = () => {
 
   return (
     <main className="min-h-screen bg-zinc-100">
-
       {/* ======================================================
           INSTITUTE HEADER
       ====================================================== */}
 
       <header className="border-b border-zinc-200 bg-white">
         <div className="px-6 py-6 lg:px-8">
-
           <div className="flex flex-wrap items-center justify-between gap-5">
-
             <div className="flex min-w-0 items-center gap-4">
-
-              {institute.logo ? (
+              {instituteLogo && !logoError ? (
                 <img
-                  src={institute.logo}
-                  alt={instituteName}
+                  key={instituteLogo}
+                  src={instituteLogo}
+                  alt={`${instituteName} logo`}
+                  onError={() => setLogoError(true)}
                   className="h-16 w-16 shrink-0 rounded-xl border border-zinc-200 bg-white object-contain p-1"
                 />
               ) : (
@@ -326,16 +341,13 @@ const DashboardPage = () => {
                 </h1>
 
                 <p className="mt-1 text-sm text-zinc-500">
-                  {institute.shortName
-                    ? `${institute.shortName} · `
-                    : ""}
+                  {institute.shortName ? `${institute.shortName} · ` : ""}
                   {instituteAddress || "Institute address not configured"}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-col gap-2 sm:items-end">
-
               <div className="rounded-lg bg-zinc-100 px-4 py-2">
                 <div className="flex items-center gap-2 text-xs text-zinc-500">
                   <CalendarDays size={13} />
@@ -354,16 +366,12 @@ const DashboardPage = () => {
                 </div>
               )}
             </div>
-
           </div>
 
           {/* CONTACT INFORMATION */}
 
-          {(institute.phone ||
-            institute.email ||
-            institute.headName) && (
+          {(institute.phone || institute.email || institute.headName) && (
             <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 border-t border-zinc-100 pt-4">
-
               {institute.phone && (
                 <div className="flex items-center gap-2 text-xs text-zinc-600">
                   <Phone size={14} className="text-zinc-400" />
@@ -381,11 +389,9 @@ const DashboardPage = () => {
               {institute.headName && (
                 <div className="flex items-center gap-2 text-xs text-zinc-600">
                   <UserRound size={14} className="text-zinc-400" />
-                  {institute.headDesignation || "Head"}:{" "}
-                  {institute.headName}
+                  {institute.headDesignation || "Head"}: {institute.headName}
                 </div>
               )}
-
             </div>
           )}
         </div>
@@ -396,7 +402,6 @@ const DashboardPage = () => {
       ====================================================== */}
 
       <div className="space-y-6 px-6 py-6 lg:px-8">
-
         {/* ERRORS */}
 
         {hasError && (
@@ -410,18 +415,15 @@ const DashboardPage = () => {
 
         {!loadingInstitute && !instituteProfile && (
           <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <AlertCircle
-              size={18}
-              className="mt-0.5 shrink-0 text-amber-700"
-            />
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-amber-700" />
 
             <div>
               <p className="text-sm font-semibold text-amber-950">
                 Institute profile not found
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                The institute information could not be matched to your
-                account. Check the profile ownership and user UID.
+                The institute information could not be matched to your account.
+                Check the profile ownership and user UID.
               </p>
             </div>
           </div>
@@ -433,7 +435,6 @@ const DashboardPage = () => {
 
         {programmes.length > 0 && (
           <section className="rounded-xl border border-zinc-200 bg-white p-5">
-
             <div className="mb-4">
               <h2 className="text-sm font-semibold text-zinc-950">
                 Academic Programmes
@@ -461,7 +462,6 @@ const DashboardPage = () => {
                 );
               })}
             </div>
-
           </section>
         )}
 
@@ -470,7 +470,6 @@ const DashboardPage = () => {
         ================================================== */}
 
         <section>
-
           <div className="mb-4">
             <h2 className="text-sm font-semibold text-zinc-950">
               Institute Overview
@@ -482,7 +481,6 @@ const DashboardPage = () => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
             <StatCard
               title="Total Students"
               value={formatNumber(students.length)}
@@ -514,7 +512,6 @@ const DashboardPage = () => {
               icon={UserPlus}
               href="/dashboard/2.institutemanagement/admissions"
             />
-
           </div>
         </section>
 
@@ -523,7 +520,6 @@ const DashboardPage = () => {
         ================================================== */}
 
         <section className="rounded-xl border border-zinc-200 bg-white p-5">
-
           <div className="mb-4">
             <h2 className="text-sm font-semibold text-zinc-950">
               Quick Actions
@@ -535,7 +531,6 @@ const DashboardPage = () => {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-
             <QuickAction
               icon={Plus}
               label="Add Student"
@@ -563,7 +558,6 @@ const DashboardPage = () => {
               description="Start a new batch"
               href="/dashboard/2.institutemanagement/admissions/create"
             />
-
           </div>
         </section>
 
@@ -572,13 +566,10 @@ const DashboardPage = () => {
         ================================================== */}
 
         <div className="grid gap-6 xl:grid-cols-3">
-
           {/* RECENT STUDENTS */}
 
           <section className="rounded-xl border border-zinc-200 bg-white xl:col-span-2">
-
             <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-
               <div>
                 <h2 className="text-sm font-semibold text-zinc-950">
                   Recently Registered Students
@@ -596,11 +587,9 @@ const DashboardPage = () => {
                 View all
                 <ArrowUpRight size={14} />
               </Link>
-
             </div>
 
             <div className="divide-y divide-zinc-100">
-
               {recentStudents.length > 0 ? (
                 recentStudents.map((student, index) => {
                   const data = getData(student);
@@ -610,28 +599,22 @@ const DashboardPage = () => {
                       key={getId(student) || index}
                       className="flex items-center gap-3 px-5 py-4 transition hover:bg-zinc-50/60"
                     >
-
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600">
                         <Users size={17} />
                       </div>
 
                       <div className="min-w-0 flex-1">
-
                         <p className="truncate text-sm font-semibold text-zinc-900">
                           {data.name || "Unnamed Student"}
                         </p>
 
                         <p className="mt-0.5 text-xs text-zinc-500">
                           {data.studentId || "No student ID"}
-                          {data.className
-                            ? ` · ${data.className}`
-                            : ""}
+                          {data.className ? ` · ${data.className}` : ""}
                         </p>
-
                       </div>
 
                       <div className="shrink-0 text-right">
-
                         <p className="text-xs font-medium capitalize text-zinc-600">
                           {data.status || "Registered"}
                         </p>
@@ -639,29 +622,24 @@ const DashboardPage = () => {
                         <p className="mt-0.5 text-xs text-zinc-400">
                           {formatDate(
                             data.createdAt ||
-                            student.createdAt ||
-                            data.admissionDate
+                              student.createdAt ||
+                              data.admissionDate,
                           )}
                         </p>
-
                       </div>
-
                     </div>
                   );
                 })
               ) : (
                 <EmptyState message="No student profiles found yet." />
               )}
-
             </div>
           </section>
 
           {/* OPERATIONAL SUMMARY */}
 
           <section className="rounded-xl border border-zinc-200 bg-white">
-
             <div className="border-b border-zinc-100 px-5 py-4">
-
               <h2 className="text-sm font-semibold text-zinc-950">
                 Operational Summary
               </h2>
@@ -669,11 +647,9 @@ const DashboardPage = () => {
               <p className="mt-0.5 text-xs text-zinc-500">
                 Current institute records.
               </p>
-
             </div>
 
             <div className="divide-y divide-zinc-100">
-
               <SummaryItem
                 label="Registered Students"
                 value={students.length}
@@ -703,10 +679,8 @@ const DashboardPage = () => {
                 value={activeBatches.length}
                 icon={GraduationCap}
               />
-
             </div>
           </section>
-
         </div>
 
         {/* ==================================================
@@ -714,9 +688,7 @@ const DashboardPage = () => {
         ================================================== */}
 
         <section className="rounded-xl border border-zinc-200 bg-white">
-
           <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-
             <div>
               <h2 className="text-sm font-semibold text-zinc-950">
                 Recent Activity
@@ -728,11 +700,9 @@ const DashboardPage = () => {
             </div>
 
             <Activity size={17} className="text-zinc-400" />
-
           </div>
 
           <div className="divide-y divide-zinc-100">
-
             {recentActivities.length > 0 ? (
               recentActivities.map((activity, index) => {
                 const data = getData(activity);
@@ -742,13 +712,10 @@ const DashboardPage = () => {
                     key={getId(activity) || index}
                     title={data.title || "Institute Update"}
                     description={
-                      data.description ||
-                      "An operation was recorded."
+                      data.description || "An operation was recorded."
                     }
                     time={formatDate(
-                      data.createdAt ||
-                      activity.createdAt ||
-                      data.time
+                      data.createdAt || activity.createdAt || data.time,
                     )}
                   />
                 );
@@ -756,10 +723,8 @@ const DashboardPage = () => {
             ) : (
               <EmptyState message="No activity has been recorded yet." />
             )}
-
           </div>
         </section>
-
       </div>
     </main>
   );
@@ -769,47 +734,30 @@ const DashboardPage = () => {
    REUSABLE COMPONENTS
 ============================================================ */
 
-const StatCard = ({
-  title,
-  value,
-  description,
-  icon: Icon,
-  href,
-}) => (
+const StatCard = ({ title, value, description, icon: Icon, href }) => (
   <Link
     href={href}
     className="group rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-300 hover:shadow-sm"
   >
     <div className="flex items-start justify-between">
-
       <div>
-        <p className="text-xs font-medium text-zinc-500">
-          {title}
-        </p>
+        <p className="text-xs font-medium text-zinc-500">{title}</p>
 
         <p className="mt-2 text-2xl font-bold tracking-tight text-zinc-950">
           {value}
         </p>
 
-        <p className="mt-1 text-xs text-zinc-400">
-          {description}
-        </p>
+        <p className="mt-1 text-xs text-zinc-400">{description}</p>
       </div>
 
       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700 transition group-hover:bg-zinc-950 group-hover:text-white">
         <Icon size={18} />
       </div>
-
     </div>
   </Link>
 );
 
-const QuickAction = ({
-  icon: Icon,
-  label,
-  description,
-  href,
-}) => (
+const QuickAction = ({ icon: Icon, label, description, href }) => (
   <Link
     href={href}
     className="flex items-center gap-3 rounded-lg border border-zinc-200 p-3 transition hover:border-zinc-400 hover:bg-zinc-50"
@@ -819,69 +767,41 @@ const QuickAction = ({
     </div>
 
     <div className="min-w-0">
-      <p className="text-sm font-semibold text-zinc-900">
-        {label}
-      </p>
+      <p className="text-sm font-semibold text-zinc-900">{label}</p>
 
-      <p className="mt-0.5 text-xs text-zinc-500">
-        {description}
-      </p>
+      <p className="mt-0.5 text-xs text-zinc-500">{description}</p>
     </div>
   </Link>
 );
 
-const SummaryItem = ({
-  label,
-  value,
-  icon: Icon,
-}) => (
+const SummaryItem = ({ label, value, icon: Icon }) => (
   <div className="flex items-center gap-3 px-5 py-4">
-
     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
       <Icon size={16} />
     </div>
 
-    <p className="flex-1 text-sm font-medium text-zinc-700">
-      {label}
-    </p>
+    <p className="flex-1 text-sm font-medium text-zinc-700">{label}</p>
 
-    <p className="text-sm font-semibold text-zinc-950">
-      {formatNumber(value)}
-    </p>
-
+    <p className="text-sm font-semibold text-zinc-950">{formatNumber(value)}</p>
   </div>
 );
 
-const ActivityItem = ({
-  title,
-  description,
-  time,
-}) => (
+const ActivityItem = ({ title, description, time }) => (
   <div className="flex items-start gap-4 px-5 py-4">
-
     <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-zinc-400" />
 
     <div className="min-w-0 flex-1">
-      <p className="text-sm font-medium text-zinc-900">
-        {title}
-      </p>
+      <p className="text-sm font-medium text-zinc-900">{title}</p>
 
-      <p className="mt-0.5 text-xs text-zinc-500">
-        {description}
-      </p>
+      <p className="mt-0.5 text-xs text-zinc-500">{description}</p>
     </div>
 
-    <p className="shrink-0 text-xs text-zinc-400">
-      {time}
-    </p>
-
+    <p className="shrink-0 text-xs text-zinc-400">{time}</p>
   </div>
 );
 
 const EmptyState = ({ message }) => (
-  <div className="p-8 text-center text-xs text-zinc-500">
-    {message}
-  </div>
+  <div className="p-8 text-center text-xs text-zinc-500">{message}</div>
 );
 
 export default DashboardPage;

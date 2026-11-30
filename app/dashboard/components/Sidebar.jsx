@@ -185,21 +185,21 @@ const sidebarSections = [
     items: [
       {
         label: "Pre-Enroll Students",
-        href: "/dashboard/2.institutemanagement/preenroll/",
+        href: "/dashboard/2.institutemanagement/preenroll",
         icon: Users,
         active: true,
         access: ADMIN_ROLES,
       },
       {
         label: "Admissions & Batches",
-        href: "/dashboard/2.institutemanagement/admissions/",
+        href: "/dashboard/2.institutemanagement/admissions",
         icon: Users,
         active: true,
         access: ADMIN_ROLES,
       },
       {
         label: "Student Profiles",
-        href: "/dashboard/2.institutemanagement/studentprofiles/",
+        href: "/dashboard/2.institutemanagement/studentprofiles",
         icon: Users,
         active: true,
         access: ADMIN_ROLES,

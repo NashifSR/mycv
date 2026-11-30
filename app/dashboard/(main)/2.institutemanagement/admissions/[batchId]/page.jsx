@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
@@ -94,22 +93,18 @@ const ManageBatch = () => {
 
   const batchId = params?.batchId || params?.id;
 
-  // Add student modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedStudent, setSelectedStudent] = useState(null);
 
-  // Student management modal
   const [manageEnrollment, setManageEnrollment] = useState(null);
   const [managementAction, setManagementAction] = useState(null);
 
-  // Promotion / transfer form
   const [destinationClassId, setDestinationClassId] = useState("");
   const [destinationBatchId, setDestinationBatchId] = useState("");
   const [actionDate, setActionDate] = useState(getLocalDate());
   const [actionReason, setActionReason] = useState("");
 
-  // General state
   const [enrollmentError, setEnrollmentError] = useState("");
   const [pageActionError, setPageActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
@@ -244,7 +239,6 @@ const ManageBatch = () => {
 
       return [
         data.name,
-        data.studentId,
         data.guardianName,
         data.guardianPhone,
       ]
@@ -542,7 +536,6 @@ const ManageBatch = () => {
       setPageActionError("");
       setActionSuccess("");
 
-      // 1. Create destination enrollment.
       const newEnrollment = await createEnrollment({
         type: "admissions",
         businessType: "madrasa",
@@ -564,7 +557,6 @@ const ManageBatch = () => {
         },
       });
 
-      // 2. Update old enrollment.
       try {
         await updateEnrollment(getId(manageEnrollment), {
           type: "admissions",
@@ -850,8 +842,8 @@ const ManageBatch = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-zinc-50 text-zinc-500">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Student ID</th>
                     <th className="px-5 py-3 font-semibold">Student Name</th>
+                    <th className="px-5 py-3 font-semibold">MongoDB ID</th>
                     <th className="px-5 py-3 font-semibold">Guardian</th>
                     <th className="px-5 py-3 font-semibold">Guardian Phone</th>
                     <th className="px-5 py-3 font-semibold">Admission Date</th>
@@ -873,12 +865,12 @@ const ManageBatch = () => {
                         key={getId(enrollment)}
                         className="hover:bg-zinc-50"
                       >
-                        <td className="px-5 py-4">
-                          {data.studentId || "—"}
-                        </td>
-
                         <td className="px-5 py-4 font-semibold text-zinc-900">
                           {data.name || enrollment.data?.studentName || "—"}
+                        </td>
+
+                        <td className="px-5 py-4 font-mono text-[11px] text-zinc-500">
+                          {studentProfileId || "—"}
                         </td>
 
                         <td className="px-5 py-4">
@@ -940,9 +932,7 @@ const ManageBatch = () => {
         </div>
       </div>
 
-      {/* ========================================================
-          ENROLL EXISTING STUDENTS MODAL
-      ======================================================== */}
+      {/* ENROLL EXISTING STUDENTS MODAL */}
 
       {showAddModal && (
         <div
@@ -990,7 +980,7 @@ const ManageBatch = () => {
                 <input
                   value={studentSearch}
                   onChange={(event) => setStudentSearch(event.target.value)}
-                  placeholder="Search student name, ID or guardian..."
+                  placeholder="Search student name or guardian..."
                   className="w-full rounded-lg border border-zinc-200 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-zinc-900"
                 />
               </div>
@@ -1015,9 +1005,10 @@ const ManageBatch = () => {
                             {data.name || "Unnamed Student"}
                           </p>
                           <p className="mt-1 text-[11px] text-zinc-500">
-                            ID: {data.studentId || "—"}
-                            {" · "}
                             Guardian: {data.guardianName || "—"}
+                          </p>
+                          <p className="mt-1 break-all font-mono text-[10px] text-zinc-400">
+                            MongoDB ID: {getId(student) || "—"}
                           </p>
                         </div>
 
@@ -1042,9 +1033,7 @@ const ManageBatch = () => {
         </div>
       )}
 
-      {/* ========================================================
-          STUDENT MANAGEMENT MODAL
-      ======================================================== */}
+      {/* STUDENT MANAGEMENT MODAL */}
 
       {manageEnrollment && (
         <div
@@ -1057,8 +1046,6 @@ const ManageBatch = () => {
             className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            {/* MODAL HEADER */}
-
             <div className="flex items-center justify-between border-b border-zinc-100 p-5">
               <div>
                 <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
@@ -1088,16 +1075,12 @@ const ManageBatch = () => {
             </div>
 
             <div className="space-y-6 overflow-y-auto p-5">
-              {/* ERRORS */}
-
               {pageActionError && (
                 <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" />
                   {pageActionError}
                 </div>
               )}
-
-              {/* CURRENT ENROLLMENT */}
 
               <section>
                 <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
@@ -1137,8 +1120,6 @@ const ManageBatch = () => {
                   </div>
                 </div>
               </section>
-
-              {/* ACTIONS */}
 
               {isCurrentEnrollment(manageEnrollment) && (
                 <section>
@@ -1504,8 +1485,6 @@ const ManageBatch = () => {
                 )}
               </section>
             </div>
-
-            {/* MODAL FOOTER */}
 
             <div className="flex items-center justify-between border-t border-zinc-100 px-5 py-4">
               <p className="text-[11px] text-zinc-400">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -7,12 +6,7 @@ import { useRouter } from "next/navigation";
 import UniversalDataCollectionTemplate from "@/API/ui/UniversalDataCollectionTemplate";
 import AssetManager from "@/API/ui/AssetManager";
 
-import {
-  Users,
-  Plus,
-  X,
-  UserRoundCog,
-} from "lucide-react";
+import { Users, Plus, X, UserRoundCog } from "lucide-react";
 
 // ============================================================
 // FORM CONFIGURATION
@@ -27,107 +21,62 @@ const STUDENT_FORM_FIELDS = [
     placeholder: "Enter student's full name",
   },
   {
-    name: "studentId",
-    label: "Student ID / Admission Number",
+    name: "birthRegistrationNumber",
+    label: "Birth Registration Number",
     type: "text",
-    required: true,
-    placeholder: "e.g. STD-001",
-  },
-
-  // CLASS INTEREST / INITIAL CLASS
-
-  {
-    name: "classId",
-    label: "Interested Class",
-    type: "relation",
     required: false,
-    placeholder: "Select a class",
-    relation: {
-      assetType: "class",
-      labelField: "data.title",
-      valueField: "id",
-      filters: {
-        "data.status": "active",
-      },
-      populate: {
-        className: "data.title",
-      },
-    },
+    placeholder: "Enter birth registration number",
   },
-
   {
     name: "dateOfBirth",
     label: "Date of Birth",
     type: "date",
-    required: false,
+    required: true,
   },
   {
     name: "gender",
     label: "Gender",
     type: "select",
-    required: false,
+    required: true,
     options: [
       { label: "Male", value: "Male" },
       { label: "Female", value: "Female" },
     ],
   },
-
-  // GUARDIAN
-
+  {
+    name: "fatherName",
+    label: "Father's Name",
+    type: "text",
+    required: true,
+    placeholder: "Enter father's full name",
+  },
+  {
+    name: "motherName",
+    label: "Mother's Name",
+    type: "text",
+    required: false,
+    placeholder: "Enter mother's full name",
+  },
   {
     name: "guardianName",
-    label: "Guardian / Parent Name",
+    label: "Guardian Name",
     type: "text",
     required: true,
     placeholder: "Enter guardian's name",
   },
   {
     name: "guardianPhone",
-    label: "Guardian Contact Number",
+    label: "Guardian's Phone Number",
     type: "tel",
     required: true,
-    placeholder: "e.g. 01XXXXXXXXX",
+    placeholder: "01XXXXXXXXX",
   },
-
-  // CONTACT INFORMATION
-
   {
     name: "address",
     label: "Present Address",
     type: "textarea",
-    required: false,
-    placeholder: "Enter student's address...",
-  },
-
-  // ADMISSION INFORMATION
-
-  {
-    name: "admissionDate",
-    label: "Registration Date",
-    type: "date",
     required: true,
-  },
-  {
-    name: "status",
-    label: "Student Status",
-    type: "select",
-    required: true,
-    options: [
-      { label: "Active", value: "active" },
-      { label: "Inactive", value: "inactive" },
-      { label: "Transferred", value: "transferred" },
-      { label: "Graduated", value: "graduated" },
-    ],
-  },
-
-  // NOTES
-
-  {
-    name: "notes",
-    label: "Additional Notes",
-    type: "textarea",
-    required: false,
-    placeholder: "Any additional information about the student...",
+    placeholder: "Enter student's present address...",
   },
 ];
 
@@ -136,12 +85,10 @@ const STUDENT_FORM_FIELDS = [
 // ============================================================
 
 const STUDENT_TABLE_COLUMNS = [
-  { key: "studentId", label: "Student ID" },
   { key: "name", label: "Student Name" },
-  { key: "className", label: "Interested Class" },
-  { key: "guardianName", label: "Guardian" },
-  { key: "guardianPhone", label: "Contact" },
-  { key: "status", label: "Status" },
+  { key: "birthRegistrationNumber", label: "Birth Registration No." },
+  { key: "fatherName", label: "Father's Name" },
+  { key: "guardianPhone", label: "Guardian's Phone" },
 ];
 
 // ============================================================
@@ -180,18 +127,19 @@ const PreEnroll = () => {
   // ----------------------------------------------------------
 
   const handleManageProfile = (student) => {
-    const studentId = student?.id || student?._id;
+    // MongoDB asset ID is used internally for navigation.
+    const assetId = student?.id || student?._id;
 
-    if (!studentId) {
+    if (!assetId) {
       console.error(
-        "Cannot open student profile: missing student ID.",
-        student
+        "Cannot open student profile: missing asset ID.",
+        student,
       );
       return;
     }
 
     router.push(
-      `/dashboard/2.institutemanagement/studentprofiles/${studentId}`
+      `/dashboard/2.institutemanagement/studentprofiles/${assetId}`,
     );
   };
 
@@ -201,13 +149,10 @@ const PreEnroll = () => {
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl space-y-6 bg-zinc-50 p-6">
-
       {/* PAGE HEADER */}
 
       <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-
         <div className="flex items-center gap-3">
-
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm">
             <Users size={20} />
           </div>
@@ -218,11 +163,10 @@ const PreEnroll = () => {
             </h1>
 
             <p className="mt-0.5 text-xs text-zinc-500">
-              Register prospective students and manage their personal
-              and guardian information.
+              Register prospective students and manage their personal and
+              guardian information.
             </p>
           </div>
-
         </div>
 
         <button
@@ -233,15 +177,12 @@ const PreEnroll = () => {
           <Plus size={15} />
           <span>Register New Student</span>
         </button>
-
       </div>
 
       {/* STUDENT DIRECTORY */}
 
       <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-
           <div>
             <h2 className="text-sm font-bold text-zinc-950">
               Registered Students
@@ -257,7 +198,6 @@ const PreEnroll = () => {
             <UserRoundCog size={15} />
             Student Profiles
           </div>
-
         </div>
 
         <AssetManager
@@ -269,7 +209,6 @@ const PreEnroll = () => {
           rowActionLabel="Manage Profile"
           onRowAction={handleManageProfile}
         />
-
       </div>
 
       {/* REGISTER STUDENT MODAL */}
@@ -279,7 +218,6 @@ const PreEnroll = () => {
           className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-sm"
           onClick={closeModal}
         >
-
           <div
             className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
             role="dialog"
@@ -287,11 +225,9 @@ const PreEnroll = () => {
             aria-labelledby="student-modal-title"
             onClick={(event) => event.stopPropagation()}
           >
-
             {/* MODAL HEADER */}
 
             <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50/50 px-6 py-4">
-
               <div>
                 <h3
                   id="student-modal-title"
@@ -313,13 +249,11 @@ const PreEnroll = () => {
               >
                 <X size={18} />
               </button>
-
             </div>
 
             {/* STUDENT FORM */}
 
             <div className="max-h-[80vh] overflow-y-auto p-6">
-
               <UniversalDataCollectionTemplate
                 title=""
                 description="Enter the student's personal, guardian and registration information."
@@ -328,13 +262,10 @@ const PreEnroll = () => {
                 fields={STUDENT_FORM_FIELDS}
                 onSuccessCallback={closeModal}
               />
-
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 };
