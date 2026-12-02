@@ -22,7 +22,7 @@ import CartDrawer from "./CartDrawer";
 
 const navItems = [
   { label: "Home", href: "/", icon: HomeIcon },
-  { label: "Courses", href: "/courses", icon: BookOpen },
+  { label: "My CV", href: "/checkmycv", icon: BookOpen },
   { label: "Plans & Pricing", href: "/packages", icon: Sparkles },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
 ];

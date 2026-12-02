@@ -1,99 +1,49 @@
-# LearnDesk LMS & SaaS Platform
+Core Sections (Used on Almost Every CV)
+Hero / Header (hero)
 
-> Multi-Tenant Software-as-a-Service (SaaS) platform for Training Centre Management, Course Delivery, Question-Bank Management, and Online Assessment with Automated Evaluation.
+Full name, professional title/headline, location, profile photo, short availability badge (e.g., "Open to work"), and quick action buttons (Download PDF, Hire/Contact).
 
----
+About / Summary (about)
 
-## 📌 Project Overview
+2–4 sentence professional overview, career focus, and key value proposition.
 
-This repository hosts the frontend application for **LearnDesk LMS**, built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS v4**, and **Firebase Authentication**.
+Work Experience (experience)
 
-The platform is designed to unite:
-- **Students**: Learning, practicing question banks, taking online exams, and tracking progress.
-- **Teachers**: Managing classes, building reusable question banks, deploying exams, and grading assessments.
-- **Training Centres (Admins)**: Institutional operations, managing staff/teachers, student batches, private question banks, and subscriptions.
-- **Independent Guests**: Exploring public courses, trying sample questions, and selecting subscription plans.
+Job title, company/organization name, location, date range, and 2–4 bulleted achievements or responsibilities.
 
----
+Education (education)
 
-## 📚 Essential Documentation
+Degree/diploma title, institution/board name, graduation year, and optional GPA/result.
 
-Before contributing or modifying code, please read these documents:
+Skills (skills)
 
-1. **[PRODUCT_VISION.md](PRODUCT_VISION.md)**: The foundational product specification and requirements. Outlines the user categories, question bank formats, exam systems, multi-tenancy, and monetisation model.
-2. **[ARCHITECTURE.md](ARCHITECTURE.md)**: In-depth technical architecture report, existing vs. missing feature matrix, security audit findings, and system connection map.
-3. **[Auth/README.MD](Auth/README.MD)**: Portable Firebase authentication architecture guide and usage patterns.
+Technical tools, software, soft skills, or domain competencies (often grouped by category).
 
----
+Contact & Socials (contact)
 
-## 🛠️ Tech Stack
+Email, phone/WhatsApp, city, LinkedIn, GitHub/Behance/portfolio links, and an optional quick-message trigger.
 
-- **Framework**: [Next.js 16](https://nextjs.org) (App Router)
-- **UI Library**: React 19
-- **Styling**: Tailwind CSS v4 (`@tailwindcss/postcss`)
-- **Icons**: Lucide React
-- **Forms & Validation**: React Hook Form, Zod, `@hookform/resolvers`
-- **Authentication**: Firebase Authentication v12 (Email/Password & Google OAuth)
-- **HTTP Client**: Axios
-- **External Backend**: Node/Express unified asset and payment API on Render (`myunifiedserver.onrender.com`)
+Optional / Role-Specific Sections (Turned On Per Client)
+Projects / Portfolio Work (projects)
 
----
+Project title, description, thumbnail image, tech/tools used, and live demo or repository links (essential for developers, designers, and marketers).
 
-## 🚀 Getting Started
+Certifications & Training (certifications)
 
-### 1. Prerequisites
-- Node.js (v18.18.0 or higher recommended)
-- npm, yarn, or pnpm
+Course/certificate name, issuing body (e.g., NSDA, BTEB, Coursera, AWS), year, and credential ID/link.
 
-### 2. Environment Variables
-Create a `.env.local` file in the project root with the following configuration:
+Key Metrics / Impact (stats)
 
-### 3. Installation & Local Development
+3–4 standout numbers (e.g., "5+ Years Experience", "40+ Projects Delivered", "98% Client Satisfaction").
 
-```bash
-# Install dependencies
-npm install
+Services / What I Do (services)
 
-# Start development server
-npm run dev
-```
+Useful for freelancers, trainers, and consultants pitching specific offerings directly from their CV page.
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Languages (languages)
 
----
+Spoken/written languages and proficiency levels (e.g., Bengali – Native, English – Professional).
 
-## 🧭 Project Structure
+Achievements, Awards & Publications (achievements)
 
-```text
-├── API/                        # Generic Asset API hooks, templates & UI components
-│   ├── Hooks/                  # useCreate and auxiliary hooks
-│   ├── ui/                     # AssetManager, AssetForm, UniversalDataCollectionTemplate
-│   ├── useAssets.js            # Primary REST hook communicating with backend
-│   └── usePayment.js           # SSLCommerz checkout initiation hook
-├── app/                        # Next.js App Router
-│   ├── (WebsitePages)/items/   # Package/Course catalog
-│   ├── dashboard/              # Protected dashboard & portal modules
-│   │   ├── components/         # Dashboard Sidebar & layout components
-│   │   ├── (main)/             # Legacy operational modules & configuration
-│   │   └── (research&development)/ # Testing, sandbox & finance pages
-│   ├── login/                  # Authentication pages (login, registration, password reset)
-│   ├── layout.js               # Root layout with AuthProvider & LayoutWrapper
-│   └── page.js                 # Public LMS landing page
-├── Auth/                       # Isolated, portable Firebase authentication package
-│   ├── components/             # Reusable auth forms (Login, Register, Forgot Password)
-│   ├── context/                # AuthContext and AuthGuard
-│   ├── hooks/useAuth.js        # Auth state consumer hook
-│   └── lib/firebase.js         # Firebase client initialization
-├── data/                       # Local mock fixtures
-├── public/                     # Static media and assets
-├── ARCHITECTURE.md             # Technical architecture & audit report
-└── PRODUCT_VISION.md           # Product definition & requirements
-```
-
----
-
-## ⚠️ Important Developer Notice
-
-- **Current Transition State**: The application's landing page, navigation, and authentication views reflect the **LearnDesk LMS** vision. However, the internal dashboard and data store (`/dashboard/*`, `asset.json`) currently retain legacy modules from an ISP Billing software prototype.
-- **Do not rewrite existing code or introduce new frameworks** without discussing requirements with the team first.
-- Always enforce multi-tenancy and subscription entitlement checks on the backend, not solely in the frontend UI.
+Honors, competition wins, published papers, speaking engagements, or volunteer leadership.

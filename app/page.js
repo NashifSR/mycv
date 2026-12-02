@@ -1,63 +1,64 @@
-
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
-  GraduationCap,
-  Users,
-  ClipboardCheck,
   FileText,
-  BrainCircuit,
-  Building2,
+  Globe,
+  Sparkles,
+  Share2,
+  Smartphone,
+  Download,
+  UserCheck,
   ShieldCheck,
-  LayoutDashboard,
   CheckCircle2,
-  Menu,
-  Layers3,
-  ChartNoAxesCombined,
+  Briefcase,
+  GraduationCap,
+  Award,
+  ExternalLink,
+  Mail,
+  Zap,
 } from "lucide-react";
 
 const features = [
   {
-    icon: Users,
-    title: "Student Management",
+    icon: Zap,
+    title: "Done-For-You Setup",
     description:
-      "Keep student profiles, guardian details, admissions, and enrollment records organized in one place.",
+      "Send us your PDF or Word CV and get a live, custom-designed portfolio page within 24 hours—zero coding or design work needed.",
     color: "blue",
   },
   {
-    icon: Building2,
-    title: "Institution Management",
+    icon: Globe,
+    title: "Custom Shareable Link",
     description:
-      "Organize classes, batches, programmes, and institutional information with a structured workflow.",
+      "Get your own clean personal URL (e.g., mycv.com/your-name) ready to paste into LinkedIn bios, job portals, and WhatsApp.",
     color: "violet",
   },
   {
-    icon: ClipboardCheck,
-    title: "Assessments & Exams",
+    icon: Smartphone,
+    title: "Mobile-First Design",
     description:
-      "Build structured assessments, manage question sets, and organize student examination activities.",
+      "Recruiters often open links on their phones. Your portfolio adapts cleanly to any screen without awkward PDF zooming.",
     color: "emerald",
   },
   {
-    icon: BrainCircuit,
-    title: "AI-Assisted Evaluation",
+    icon: Sparkles,
+    title: "Interactive Highlights",
     description:
-      "Explore AI-assisted written evaluation with instructor review and control over final results.",
+      "Showcase clickable project links, live demos, certificates, and work samples that static paper resumes simply cannot hold.",
     color: "amber",
   },
   {
-    icon: FileText,
-    title: "Academic Records",
+    icon: Download,
+    title: "One-Click PDF Download",
     description:
-      "Keep enrollment history, student progress, and important academic information accessible.",
+      "Keep a clean, printable version of your original CV attached right on your page for recruiters who still want a file.",
     color: "rose",
   },
   {
-    icon: ChartNoAxesCombined,
-    title: "Institutional Insights",
+    icon: UserCheck,
+    title: "Hassle-Free Updates",
     description:
-      "Get a clearer overview of students, classes, batches, and institutional activity.",
+      "Landed a new role or earned a certification? Just message us your update and we will keep your live page current.",
     color: "cyan",
   },
 ];
@@ -80,7 +81,7 @@ function SectionLabel({ children }) {
   );
 }
 
-function ProductPreview() {
+function PortfolioPreview() {
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
       <div className="absolute -inset-6 rounded-[2rem] bg-blue-200/30 blur-3xl" />
@@ -93,119 +94,127 @@ function ProductPreview() {
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           </div>
-          <span className="text-[10px] font-medium text-slate-400">
-            LEARNDESK / DASHBOARD
-          </span>
+          <div className="rounded-md border border-slate-200/80 bg-white px-3 py-0.5 text-[10px] font-medium text-slate-500">
+            mycv.com/tanvir-ahmed
+          </div>
+          <span className="w-8" />
         </div>
 
-        <div className="grid grid-cols-[130px_1fr] sm:grid-cols-[155px_1fr]">
-          {/* Sidebar */}
-          <div className="min-h-[340px] border-r border-slate-100 bg-slate-50/80 p-3 sm:p-4">
-            <div className="mb-8 flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white">
-                <GraduationCap size={16} />
+        <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[165px_1fr]">
+          {/* Profile Sidebar */}
+          <div className="min-h-[340px] border-r border-slate-100 bg-slate-50/80 p-4">
+            <div className="mb-4 flex flex-col items-center text-center">
+              <div className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-base font-bold text-white shadow-sm">
+                TA
               </div>
-              <span className="text-xs font-bold text-slate-800">
-                LearnDesk
+              <h4 className="text-xs font-bold text-slate-900">Tanvir Ahmed</h4>
+              <p className="mt-0.5 text-[10px] font-medium text-blue-600">
+                Full-Stack Developer
+              </p>
+            </div>
+
+            <div className="mb-5 flex justify-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-[9px] font-semibold text-white">
+                <Mail size={10} />
+                Hire Me
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[9px] font-semibold text-slate-600">
+                <Download size={10} />
+                PDF
               </span>
             </div>
 
-            <p className="mb-3 px-2 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-              Workspace
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+              Core Skills
             </p>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 rounded-lg bg-blue-50 px-2 py-2 text-[10px] font-semibold text-blue-700">
-                <LayoutDashboard size={13} />
-                Dashboard
-              </div>
-              {[
-                ["Students", Users],
-                ["Classes", BookOpen],
-                ["Admissions", FileText],
-                ["Assessments", ClipboardCheck],
-              ].map(([label, Icon]) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-[10px] text-slate-500"
-                >
-                  <Icon size={13} />
-                  {label}
-                </div>
-              ))}
+            <div className="flex flex-wrap gap-1">
+              {["Next.js", "React", "Node.js", "Tailwind", "MongoDB"].map(
+                (skill) => (
+                  <span
+                    key={skill}
+                    className="rounded bg-white px-1.5 py-0.5 text-[9px] font-medium text-slate-600 ring-1 ring-slate-200/80"
+                  >
+                    {skill}
+                  </span>
+                )
+              )}
             </div>
           </div>
 
-          {/* Dashboard content */}
+          {/* Portfolio Main Content */}
           <div className="p-4 sm:p-5">
-            <div className="mb-5 flex items-start justify-between">
-              <div>
-                <p className="text-[10px] text-slate-400">
-                  INSTITUTION OVERVIEW
-                </p>
-                <h3 className="mt-1 text-sm font-bold text-slate-900 sm:text-base">
-                  Welcome back
-                </h3>
-                <p className="mt-1 text-[10px] text-slate-400">
-                  Here's an overview of your institution.
-                </p>
-              </div>
-              <div className="h-8 w-8 rounded-full bg-blue-50" />
+            <div className="mb-4">
+              <p className="text-[9px] font-bold uppercase tracking-wider text-blue-600">
+                About
+              </p>
+              <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+                Results-driven software engineer with 4+ years building scalable
+                web applications and modern digital products.
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              {[
-                { label: "Total Students", value: "248", icon: Users },
-                { label: "Active Classes", value: "12", icon: BookOpen },
-                { label: "Active Batches", value: "18", icon: Layers3 },
-                { label: "Enrollments", value: "216", icon: GraduationCap },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-xl border border-slate-100 bg-white p-3"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="text-[9px] text-slate-400 sm:text-[10px]">
-                      {item.label}
-                    </span>
-                    <item.icon size={14} className="text-blue-600" />
+            <div className="mb-4">
+              <p className="mb-2 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                Experience
+              </p>
+              <div className="space-y-2">
+                {[
+                  {
+                    role: "Senior Frontend Engineer",
+                    company: "TechNova Solutions",
+                    period: "2024 – Present",
+                  },
+                  {
+                    role: "Web Developer",
+                    company: "PixelCraft Studio",
+                    period: "2022 – 2024",
+                  },
+                ].map((job) => (
+                  <div
+                    key={job.role}
+                    className="rounded-xl border border-slate-100 bg-white p-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-slate-800">
+                        {job.role}
+                      </span>
+                      <span className="text-[8px] font-medium text-slate-400">
+                        {job.period}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[9px] text-slate-500">
+                      {job.company}
+                    </p>
                   </div>
-                  <p className="text-xl font-bold text-slate-900">
-                    {item.value}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <div className="mt-3 rounded-xl border border-slate-100 p-3">
-              <div className="mb-3 flex items-center justify-between">
+            <div className="rounded-xl border border-slate-100 p-3">
+              <div className="mb-2 flex items-center justify-between">
                 <p className="text-[10px] font-semibold text-slate-800">
-                  Recent Activity
+                  Featured Projects
                 </p>
-                <span className="text-[9px] text-blue-600">
-                  Overview
-                </span>
+                <span className="text-[9px] text-blue-600">Live Links</span>
               </div>
 
               {[
-                "New student profile added",
-                "A batch enrollment was updated",
-                "Class information was modified",
-              ].map((item, index) => (
+                "E-Commerce Analytics Dashboard",
+                "Real-Time Booking Platform",
+              ].map((project) => (
                 <div
-                  key={item}
-                  className="flex items-center gap-2 border-t border-slate-50 py-2"
+                  key={project}
+                  className="flex items-center gap-2 border-t border-slate-50 py-1.5"
                 >
                   <CheckCircle2
-                    size={12}
+                    size={11}
                     className="shrink-0 text-emerald-500"
                   />
-                  <span className="text-[9px] text-slate-500 sm:text-[10px]">
-                    {item}
-                  </span>
-                  <span className="ml-auto text-[8px] text-slate-300">
-                    {index + 1}h
-                  </span>
+                  <span className="text-[9px] text-slate-600">{project}</span>
+                  <ExternalLink
+                    size={10}
+                    className="ml-auto shrink-0 text-slate-400"
+                  />
                 </div>
               ))}
             </div>
@@ -219,11 +228,9 @@ function ProductPreview() {
           <ShieldCheck size={19} />
         </div>
         <div>
-          <p className="text-xs font-bold text-slate-800">
-            Organized records
-          </p>
+          <p className="text-xs font-bold text-slate-800">Live in 24 Hours</p>
           <p className="text-[10px] text-slate-400">
-            One connected workspace
+            Zero coding or hosting hassle
           </p>
         </div>
       </div>
@@ -246,28 +253,28 @@ export default function Home() {
             <div>
               <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-blue-600" />
-                A connected workspace for education
+                Your CV, transformed into a live web portfolio
               </div>
 
               <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.13] tracking-tight text-slate-950 sm:text-5xl lg:text-[3.7rem]">
-                Run your institution.
+                Turn your CV into a
                 <span className="mt-2 block text-blue-700">
-                  Organize learning.
+                  shareable website.
                 </span>
               </h1>
 
               <p className="mt-7 max-w-xl text-base leading-8 text-slate-500 sm:text-lg">
-                LearnDesk brings student management, admissions, classes,
-                assessments, and academic records together in one organized
-                platform.
+                Stop sending static PDF files that get lost in inboxes. Send us
+                your resume and we will build, host, and publish your custom
+                online portfolio page—zero technical hassle.
               </p>
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/dashboard"
+                  href="/submit"
                   className="group inline-flex items-center justify-center gap-3 rounded-xl bg-blue-700 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:bg-blue-800"
                 >
-                  Explore the Portal
+                  Submit Your CV
                   <ArrowRight
                     size={17}
                     className="transition-transform group-hover:translate-x-1"
@@ -275,27 +282,27 @@ export default function Home() {
                 </Link>
 
                 <Link
-                  href="/login"
+                  href="#examples"
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                 >
-                  Student / Instructor Login
+                  View Sample Portfolios
                 </Link>
               </div>
 
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-slate-400">
                 <span className="flex items-center gap-2">
                   <CheckCircle2 size={15} className="text-emerald-500" />
-                  Organized student records
+                  Custom link ready to share
                 </span>
                 <span className="flex items-center gap-2">
                   <CheckCircle2 size={15} className="text-emerald-500" />
-                  Connected academic workflows
+                  Hosting & setup handled for you
                 </span>
               </div>
             </div>
 
             <div className="px-2 py-4 sm:px-5">
-              <ProductPreview />
+              <PortfolioPreview />
             </div>
           </div>
         </section>
@@ -304,10 +311,10 @@ export default function Home() {
         <section className="border-y border-slate-100 bg-slate-50/70">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 sm:px-8 md:grid-cols-4">
             {[
-              { icon: Building2, label: "Institutional workspace" },
-              { icon: Users, label: "Student records" },
-              { icon: BookOpen, label: "Academic organization" },
-              { icon: ClipboardCheck, label: "Assessment workflows" },
+              { icon: FileText, label: "Send your PDF / Doc" },
+              { icon: Sparkles, label: "Custom portfolio design" },
+              { icon: Globe, label: "Hosted on your own link" },
+              { icon: Share2, label: "Share anywhere instantly" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -326,18 +333,18 @@ export default function Home() {
         <section id="features" className="scroll-mt-24 py-24 sm:py-28">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <div className="mx-auto mb-14 max-w-2xl text-center">
-              <SectionLabel>Platform capabilities</SectionLabel>
+              <SectionLabel>Why go online</SectionLabel>
 
               <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                Everything organized.
+                More than a resume.
                 <span className="block text-blue-700">
-                  One connected platform.
+                  Your personal home on the web.
                 </span>
               </h2>
 
               <p className="mt-5 text-sm leading-7 text-slate-500 sm:text-base">
-                Bring everyday institutional operations and learning
-                activities into a more structured digital workspace.
+                Stand out to employers and clients with a clean, fast-loading
+                portfolio page that works everywhere.
               </p>
             </div>
 
@@ -362,7 +369,7 @@ export default function Home() {
                   </p>
 
                   <div className="mt-6 flex items-center gap-2 text-xs font-bold text-blue-700 opacity-0 transition group-hover:opacity-100">
-                    Explore platform
+                    Get started
                     <ArrowRight size={14} />
                   </div>
                 </div>
@@ -371,34 +378,34 @@ export default function Home() {
           </div>
         </section>
 
-        {/* PLATFORM */}
+        {/* HOW IT WORKS */}
         <section
-          id="platform"
+          id="how-it-works"
           className="scroll-mt-24 overflow-hidden bg-slate-950 py-24 text-white"
         >
           <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2">
             <div>
-              <SectionLabel>Built around your workflow</SectionLabel>
+              <SectionLabel>Simple 3-step process</SectionLabel>
 
               <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-                Less scattered information.
+                No website builders.
                 <span className="block text-blue-400">
-                  More organized work.
+                  No coding or hosting stress.
                 </span>
               </h2>
 
               <p className="mt-6 max-w-xl text-sm leading-8 text-slate-400 sm:text-base">
-                From maintaining student information to managing classes and
-                tracking enrollment history, LearnDesk is designed to make
-                institutional work easier to organize and maintain.
+                Building a portfolio from scratch takes days of tweaking
+                layouts, buying domains, and setting up hosting. With MY CV, you
+                hand off your existing resume and we handle the rest.
               </p>
 
               <div className="mt-9 space-y-4">
                 {[
-                  "Keep student profiles separate from enrollment records.",
-                  "Organize students through classes and batches.",
-                  "Maintain a history of student enrollment changes.",
-                  "Bring academic and assessment workflows together.",
+                  "Upload your current CV (PDF, DOCX, or LinkedIn profile) and photo.",
+                  "Pick a clean layout style tailored to your industry or role.",
+                  "We build, optimize, and host your page on a custom shareable URL.",
+                  "Share one link across job applications, email signatures, and social bios.",
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-3">
                     <CheckCircle2
@@ -413,10 +420,10 @@ export default function Home() {
               </div>
 
               <Link
-                href="/dashboard"
+                href="/submit"
                 className="mt-10 inline-flex items-center gap-3 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-950 transition hover:bg-blue-50"
               >
-                Enter LearnDesk
+                Create My Portfolio Page
                 <ArrowRight size={16} />
               </Link>
             </div>
@@ -428,41 +435,43 @@ export default function Home() {
                 <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-5">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400">
-                      <LayoutDashboard size={21} />
+                      <Globe size={21} />
                     </div>
                     <div>
-                      <p className="text-sm font-bold">Connected workspace</p>
+                      <p className="text-sm font-bold">From CV to Live Page</p>
                       <p className="mt-1 text-[10px] text-slate-500">
-                        Institutional operations
+                        Complete done-for-you workflow
                       </p>
                     </div>
                   </div>
                   <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold text-emerald-400">
-                    Organized
+                    Ready in 24h
                   </span>
                 </div>
 
                 <div className="space-y-3">
                   {[
                     {
-                      icon: Users,
-                      title: "Student profiles",
-                      subtitle: "Personal and guardian information",
-                    },
-                    {
-                      icon: BookOpen,
-                      title: "Classes & batches",
-                      subtitle: "Academic structure and organization",
-                    },
-                    {
                       icon: FileText,
-                      title: "Admissions",
-                      subtitle: "Enrollment and student history",
+                      title: "1. Share your existing CV",
+                      subtitle: "Send your PDF, Word file, and profile photo",
                     },
                     {
-                      icon: ClipboardCheck,
-                      title: "Assessments",
-                      subtitle: "Exams and evaluation workflows",
+                      icon: Briefcase,
+                      title: "2. We craft your portfolio",
+                      subtitle:
+                        "Structured experience, skills, projects & contact links",
+                    },
+                    {
+                      icon: GraduationCap,
+                      title: "3. Hosted on MY CV",
+                      subtitle: "Fast, mobile-responsive page with SSL included",
+                    },
+                    {
+                      icon: Award,
+                      title: "4. Share your custom link",
+                      subtitle:
+                        "Stand out to recruiters with mycv.com/your-name",
                     },
                   ].map((item, index) => (
                     <div
@@ -495,29 +504,28 @@ export default function Home() {
         <section className="px-5 py-24 sm:px-8">
           <div className="mx-auto max-w-5xl rounded-3xl bg-blue-700 px-6 py-14 text-center text-white shadow-2xl shadow-blue-700/20 sm:px-12 sm:py-16">
             <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-              <GraduationCap size={29} />
+              <FileText size={29} />
             </div>
 
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Bring your institution together.
+              Ready to put your CV online?
             </h2>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">
-              Start with a more organized way to manage students, academic
-              activities, and institutional information.
+              Send us your resume today and get a clean, hosted portfolio page
+              you can proudly share with any recruiter or client.
             </p>
 
             <Link
-              href="/dashboard"
+              href="/submit"
               className="mt-8 inline-flex items-center gap-3 rounded-xl bg-white px-7 py-4 text-sm font-bold text-blue-800 transition hover:bg-blue-50"
             >
-              Open LearnDesk
+              Turn My CV Into a Website
               <ArrowRight size={17} />
             </Link>
           </div>
         </section>
       </main>
-
     </div>
   );
 }

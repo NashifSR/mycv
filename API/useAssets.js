@@ -11,10 +11,7 @@ import {
   useRef,
 } from "react";
 
-import {
-  ASSETS_API_URL,
-  getAuthHeaders,
-} from "./config";
+import { ASSETS_API_URL, getAuthHeaders } from "./config";
 
 // ============================================================
 // HELPERS
@@ -34,10 +31,7 @@ const normalizeAsset = (item) => {
 };
 
 const createAssetFormData = (payload) => {
-  if (
-    typeof FormData !== "undefined" &&
-    payload instanceof FormData
-  ) {
+  if (typeof FormData !== "undefined" && payload instanceof FormData) {
     return payload;
   }
 
@@ -96,9 +90,7 @@ const normalizeGetResponse = (responseData) => {
 //
 // Options (all optional):
 //   type, category, status, filters, sort, pagination
-//   autoFetch      (default true)  - fetch the list on mount
-//   loadProfileId  (default true)  - look up the user's business
-//                                    profile id in the background
+//   autoFetch (default true) - fetch the list on mount
 // ============================================================
 
 const useAssets = (filters = {}) => {
@@ -110,33 +102,22 @@ const useAssets = (filters = {}) => {
 
   // Only changes when the *content* of `filters` changes.
   const stabilizedFilters = useMemo(
-    () =>
-      typeof filters === "object" && filters !== null
-        ? filters
-        : {},
+    () => (typeof filters === "object" && filters !== null ? filters : {}),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtersKey]
+    [filtersKey],
   );
 
-  const {
-    type,
-    autoFetch = true,
-    loadProfileId = true,
-  } = stabilizedFilters;
+  const { type, autoFetch = true } = stabilizedFilters;
 
   const { user, loading: authLoading } = useContext(AuthContext);
 
   const currentUserUid = user?.uid || null;
-  const currentUserEmail =
-    user?.email?.toLowerCase().trim() || null;
 
   // ==========================================================
   // STATE
   // ==========================================================
 
   const [assets, setAssets] = useState([]);
-  const [businessProfileId, setBusinessProfileId] =
-    useState(null);
 
   const [isFetching, setIsFetching] = useState(false);
   const [mutationCount, setMutationCount] = useState(0);
@@ -148,70 +129,9 @@ const useAssets = (filters = {}) => {
 
   const isMutating = mutationCount > 0;
 
-  const beginMutation = () =>
-    setMutationCount((count) => count + 1);
+  const beginMutation = () => setMutationCount((count) => count + 1);
 
-  const endMutation = () =>
-    setMutationCount((count) => Math.max(0, count - 1));
-
-  // ==========================================================
-  // BACKGROUND BUSINESS PROFILE LOOKUP
-  // ==========================================================
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchProfileId = async () => {
-      if (
-        !currentUserUid ||
-        !loadProfileId ||
-        type === "isp_business_profile"
-      ) {
-        setBusinessProfileId(null);
-        return;
-      }
-
-      try {
-        const headers = await getAuthHeaders();
-
-        const response = await axios.get(ASSETS_API_URL, {
-          params: { type: "isp_business_profile" },
-          headers,
-        });
-
-        const result = normalizeGetResponse(response.data);
-
-        // Prefer the profile the user owns over one shared with them.
-        const ownProfile =
-          result.items.find(
-            (item) => item.ownerId === currentUserUid
-          ) ||
-          result.items[0] ||
-          null;
-
-        if (!cancelled) {
-          setBusinessProfileId(getAssetId(ownProfile));
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error(
-            "Failed to fetch business profile ID:",
-            err
-          );
-
-          setBusinessProfileId(null);
-        }
-      }
-    };
-
-    if (!authLoading) {
-      fetchProfileId();
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [currentUserUid, authLoading, type, loadProfileId]);
+  const endMutation = () => setMutationCount((count) => Math.max(0, count - 1));
 
   // ==========================================================
   // GET ASSETS
@@ -237,8 +157,6 @@ const useAssets = (filters = {}) => {
           // Hook-only options, never sent to the server.
           // eslint-disable-next-line no-unused-vars
           autoFetch: _autoFetch,
-          // eslint-disable-next-line no-unused-vars
-          loadProfileId: _loadProfileId,
           ...extraFilters
         } = stabilizedFilters;
 
@@ -295,9 +213,8 @@ const useAssets = (filters = {}) => {
                   "pagination",
                   "type",
                   "autoFetch",
-                  "loadProfileId",
-                ].includes(key)
-            )
+                ].includes(key),
+            ),
           ),
 
           // Applied last so callers cannot override the hook's type.
@@ -349,7 +266,7 @@ const useAssets = (filters = {}) => {
         }
       }
     },
-    [stabilizedFilters, currentUserUid]
+    [stabilizedFilters],
   );
 
   // ==========================================================
@@ -365,49 +282,14 @@ const useAssets = (filters = {}) => {
       try {
         const formData = createAssetFormData(payload);
 
-        // Hint for the server. The server validates it and prefers
-        // the user's own business profile, so this is not trusted.
-        if (
-          type !== "isp_business_profile" &&
-          businessProfileId
-        ) {
-          const existingData = formData.get("data");
-
-          if (typeof existingData === "string") {
-            try {
-              const parsedPayload = JSON.parse(existingData);
-
-              if (
-                parsedPayload &&
-                typeof parsedPayload === "object" &&
-                parsedPayload.data &&
-                typeof parsedPayload.data === "object" &&
-                !Array.isArray(parsedPayload.data)
-              ) {
-                parsedPayload.data.businessProfileId =
-                  businessProfileId;
-
-                formData.set(
-                  "data",
-                  JSON.stringify(parsedPayload)
-                );
-              }
-            } catch {
-              // Leave the payload untouched if it is not valid JSON.
-            }
-          }
-        }
-
         beginMutation();
         setError(null);
 
         const headers = await getAuthHeaders();
 
-        const response = await axios.post(
-          ASSETS_API_URL,
-          formData,
-          { headers }
-        );
+        const response = await axios.post(ASSETS_API_URL, formData, {
+          headers,
+        });
 
         const newAsset = normalizeAsset(response.data);
 
@@ -422,8 +304,7 @@ const useAssets = (filters = {}) => {
           (stabilizedFilters.status !== undefined &&
             stabilizedFilters.status !== null);
 
-        const matchesType =
-          !type || type === "all" || newAsset?.type === type;
+        const matchesType = !type || type === "all" || newAsset?.type === type;
 
         if (!hasListConfig && matchesType) {
           setAssets((previous) => [newAsset, ...previous]);
@@ -442,14 +323,7 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [
-      currentUserUid,
-      type,
-      autoFetch,
-      businessProfileId,
-      stabilizedFilters,
-      getAssets,
-    ]
+    [currentUserUid, type, autoFetch, stabilizedFilters, getAssets],
   );
 
   // ==========================================================
@@ -477,17 +351,15 @@ const useAssets = (filters = {}) => {
         const response = await axios.patch(
           `${ASSETS_API_URL}/${encodeURIComponent(id)}`,
           formData,
-          { headers }
+          { headers },
         );
 
         const updatedAsset = normalizeAsset(response.data);
 
         setAssets((previous) =>
           previous.map((item) =>
-            String(getAssetId(item)) === String(id)
-              ? updatedAsset
-              : item
-          )
+            String(getAssetId(item)) === String(id) ? updatedAsset : item,
+          ),
         );
 
         return updatedAsset;
@@ -499,7 +371,7 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [currentUserUid]
+    [currentUserUid],
   );
 
   // ==========================================================
@@ -522,15 +394,12 @@ const useAssets = (filters = {}) => {
 
         const headers = await getAuthHeaders();
 
-        await axios.delete(
-          `${ASSETS_API_URL}/${encodeURIComponent(id)}`,
-          { headers }
-        );
+        await axios.delete(`${ASSETS_API_URL}/${encodeURIComponent(id)}`, {
+          headers,
+        });
 
         setAssets((previous) =>
-          previous.filter(
-            (item) => String(getAssetId(item)) !== String(id)
-          )
+          previous.filter((item) => String(getAssetId(item)) !== String(id)),
         );
 
         return true;
@@ -542,7 +411,7 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [currentUserUid]
+    [currentUserUid],
   );
 
   // ==========================================================
@@ -558,36 +427,11 @@ const useAssets = (filters = {}) => {
   }, [authLoading, autoFetch, getAssets]);
 
   // ==========================================================
-  // DERIVED DATA
-  // ==========================================================
-
-  const activeProfile = useMemo(() => {
-    if (type !== "isp_business_profile") return null;
-
-    // Prefer the profile the user owns.
-    return (
-      assets.find((item) => item.ownerId === currentUserUid) ||
-      assets[0] ||
-      null
-    );
-  }, [assets, type, currentUserUid]);
-
-  const profileId = useMemo(
-    () =>
-      type === "isp_business_profile"
-        ? getAssetId(activeProfile)
-        : businessProfileId,
-    [activeProfile, businessProfileId, type]
-  );
-
-  // ==========================================================
   // RETURN
   // ==========================================================
 
   return {
     assets,
-    activeProfile,
-    profileId,
 
     // Combined flag, same meaning as before.
     loading: isFetching || isMutating || authLoading,
