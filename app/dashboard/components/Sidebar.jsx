@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -30,8 +29,13 @@ const navigation = [
     icon: LayoutDashboard,
   },
   {
-    label: "Create a CV",
-    href: "/dashboard/cvs/createcv",
+    label: "My Portfolios",
+    href: "/dashboard/myportfolios",
+    icon: FileText,
+  },
+  {
+    label: "Create Portfolio",
+    href: "/dashboard/createportfolio",
     icon: PlusCircle,
   },
   {
@@ -47,11 +51,9 @@ const navigation = [
 
 const isLinkActive = (pathname, href) => {
   const clean = href.replace(/\/+$/, "") || "/";
-
   if (clean === "/dashboard") {
     return pathname === clean;
   }
-
   return pathname === clean || pathname.startsWith(`${clean}/`);
 };
 
@@ -81,7 +83,6 @@ const Sidebar = () => {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -107,7 +108,6 @@ const Sidebar = () => {
   const content = (
     <>
       {/* BRAND */}
-
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-200/70 px-4">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-sm">
@@ -135,7 +135,6 @@ const Sidebar = () => {
       </div>
 
       {/* NAVIGATION */}
-
       <nav
         aria-label="Main navigation"
         className="min-h-0 flex-1 overflow-y-auto px-3 py-5"
@@ -179,7 +178,6 @@ const Sidebar = () => {
       </nav>
 
       {/* USER ACCOUNT */}
-
       <div className="shrink-0 border-t border-zinc-200/70 p-3">
         <Link
           href="/dashboard/profile"
@@ -236,13 +234,11 @@ const Sidebar = () => {
   return (
     <>
       {/* DESKTOP SIDEBAR */}
-
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col self-start border-r border-zinc-200/70 bg-white lg:flex">
         {content}
       </aside>
 
       {/* MOBILE MENU BUTTON */}
-
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
@@ -254,18 +250,14 @@ const Sidebar = () => {
       </button>
 
       {/* MOBILE BACKDROP */}
-
       <div
         onClick={() => setMobileOpen(false)}
         className={`fixed inset-0 z-40 bg-zinc-950/40 backdrop-blur-sm transition-opacity lg:hidden ${
-          mobileOpen
-            ? "opacity-100"
-            : "pointer-events-none opacity-0"
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
 
       {/* MOBILE DRAWER */}
-
       <aside
         aria-label="Mobile navigation"
         aria-hidden={!mobileOpen}

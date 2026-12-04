@@ -5,15 +5,81 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import AssetForm from "@/API/ui/AssetForm";
-import { AuthContext } from "@/Auth/context/AuthContext";
-import useAssets from "@/API/useAssets";
+import CvForm from "./CvForm";
 
-// Stable defaults. Inline `= {}` / `= []` create a NEW object on every render,
-// which defeats useMemo and can make AssetForm think its inputs changed.
+import { AuthContext } from "@/Auth/context/AuthContext";
+
 const EMPTY_OBJECT = Object.freeze({});
 const EMPTY_ARRAY = Object.freeze([]);
+const WRITE_ROLES = new Set(["owner", "admin", "editor"]);
+const RESERVED_ACCESS_EMAILS = new Set(["anyone", "user"]);
 
-const PROFILE_TYPE = "isp_business_profile";
+// Pluggable registry: add new custom form engines here without touching template logic
+const FORM_REGISTRY = {
+  cv: CvForm,
+};
+
+const DEFAULT_VISIBILITY_FIELD = Object.freeze({
+  name: "visibility",
+  label: "Read Visibility",
+  type: "select",
+  options: [
+    { value: "public", label: "Public (anyone can read without sign-in)" },
+    { value: "private", label: "Private (only owner & authorized users)" },
+  ],
+});
+
+const normalizeEmail = (email) =>
+  typeof email === "string" ? email.toLowerCase().trim() || null : null;
+
+const sanitizeWriteAccess = (list, ownerEmail) => {
+  const seen = new Set();
+  const result = [];
+
+  if (ownerEmail) {
+    seen.add(ownerEmail);
+    result.push({ email: ownerEmail, role: "owner" });
+  }
+
+  if (!Array.isArray(list)) return result;
+
+  for (const entry of list) {
+    const email = normalizeEmail(entry?.email);
+    const role = String(entry?.role || "editor")
+      .toLowerCase()
+      .trim();
+
+    if (
+      !email ||
+      RESERVED_ACCESS_EMAILS.has(email) ||
+      !WRITE_ROLES.has(role) ||
+      seen.has(email)
+    ) {
+      continue;
+    }
+
+    seen.add(email);
+    result.push({ email, role });
+  }
+
+  return result;
+};
+
+const resolveVisibility = (value, rawAccess = [], fallback = "public") => {
+  if (value === "public" || value === "private") return value;
+
+  // Backward compatibility: infer "public" when editing a legacy record with "anyone"
+  if (Array.isArray(rawAccess)) {
+    const hasLegacyPublic = rawAccess.some(
+      (entry) =>
+        normalizeEmail(entry?.email) === "anyone" &&
+        String(entry?.role || "").toLowerCase() === "anyone",
+    );
+    if (hasLegacyPublic) return "public";
+  }
+
+  return fallback;
+};
 
 const LoadingCard = ({ label }) => (
   <div
@@ -30,61 +96,71 @@ const LoadingCard = ({ label }) => (
 );
 
 const UniversalDataCollectionTemplate = ({
+  assetId = null,
   initialData = EMPTY_OBJECT,
   initialMetadata = EMPTY_OBJECT,
-  assetId = null,
 
-  title = "Universal Data Handler",
-  description = "Enter the information for this record.",
+  // Card header (pass "" to hide when wrapped in a parent card)
+  title = "",
+  description = "",
+  bare = false,
 
-  type = "data",
-  business = "general",
-
+  // Schema & UI configuration
+  metadata: metadataConfig = EMPTY_OBJECT,
   fields = EMPTY_ARRAY,
   metadataFields = EMPTY_ARRAY,
 
+  // Navigation & lifecycle callbacks
   redirectTo = "/dashboard",
   onSuccessCallback = null,
-  // NEW: lets a modal close itself. Without it, Cancel calls router.back(),
-  // which navigates away from the page instead of closing the modal.
   onCancel = null,
-  // NEW: drop the card chrome when rendered inside a modal/card already.
-  bare = false,
-
-  customMetadata = EMPTY_OBJECT,
+  onDataChange = null, // 🚨 Added for live preview
 }) => {
   const { user, loading: authLoading } = useContext(AuthContext);
   const router = useRouter();
 
-  const needsProfile = type !== PROFILE_TYPE;
-
-  // NOTE: hooks can't be conditional. If useAssets supports a skip/enabled
-  // option, pass it here so non-ISP forms don't fetch a profile they never use.
-  const { profileId, loading: profileLoading = false } = useAssets({
-    type: PROFILE_TYPE,
-  });
+  // Separate engine/UI controls from the actual document metadata payload
+  const {
+    type = "data",
+    business = "general",
+    formType = "asset",
+    submitLabel,
+    access: parentAccess,
+    visibility: parentVisibility,
+    ...domainMetadata
+  } = metadataConfig;
 
   // ------------------------------------------------------------
-  // Metadata
+  // Universal Metadata Builder
   // ------------------------------------------------------------
-  const metadata = useMemo(() => {
+  const resolvedMetadata = useMemo(() => {
     const now = new Date().toISOString();
-    const ownerEmail = user?.email?.toLowerCase().trim() || null;
+    const ownerEmail = normalizeEmail(user?.email);
+
+    const rawAccess = initialMetadata.access ?? parentAccess ?? EMPTY_ARRAY;
+    const normalizedAccess = sanitizeWriteAccess(rawAccess, ownerEmail);
+
+    const visibility = resolveVisibility(
+      initialMetadata.visibility ?? parentVisibility ?? initialData.visibility,
+      rawAccess,
+      assetId ? "private" : "public",
+    );
 
     return {
+      // 1. Domain defaults supplied by parent
+      ...domainMetadata,
+
+      // 2. Existing record metadata takes precedence when editing
+      ...initialMetadata,
+
+      // 3. System-enforced fields (cannot be accidentally overwritten)
       ownerId: user?.uid || null,
       ownerEmail,
       type,
       businessType: business,
-      access: ownerEmail ? [{ email: ownerEmail, role: "owner" }] : [],
-      ...(needsProfile && profileId ? { businessProfileId: profileId } : {}),
-      createdAt: initialData.createdAt || now,
-
-      ...customMetadata,
-      ...initialMetadata,
-
-      // Last on purpose: previously initialMetadata.updatedAt overwrote this,
-      // so edits kept the OLD timestamp.
+      visibility,
+      access: normalizedAccess,
+      createdAt: initialMetadata.createdAt || initialData.createdAt || now,
       updatedAt: now,
     };
   }, [
@@ -92,12 +168,27 @@ const UniversalDataCollectionTemplate = ({
     user?.email,
     type,
     business,
-    needsProfile,
-    profileId,
+    assetId,
     initialData.createdAt,
+    initialData.visibility,
     initialMetadata,
-    customMetadata,
+    parentAccess,
+    parentVisibility,
+    domainMetadata,
   ]);
+
+  // Automatically expose `visibility` as a form option on generic AssetForm records
+  const resolvedMetadataFields = useMemo(() => {
+    const hasVisibilityField = metadataFields.some(
+      (field) => field?.name === "visibility",
+    );
+
+    if (hasVisibilityField) {
+      return metadataFields;
+    }
+
+    return [...metadataFields, DEFAULT_VISIBILITY_FIELD];
+  }, [metadataFields]);
 
   // ------------------------------------------------------------
   // Handlers
@@ -107,20 +198,23 @@ const UniversalDataCollectionTemplate = ({
       onSuccessCallback(result);
       return;
     }
-    if (redirectTo) router.push(redirectTo);
+    if (redirectTo) {
+      router.push(redirectTo);
+    }
   };
 
   const handleCancel = () => {
-    if (typeof onCancel === "function") onCancel();
-    else router.back();
+    if (typeof onCancel === "function") {
+      onCancel();
+    } else {
+      router.back();
+    }
   };
 
   // ------------------------------------------------------------
   // Guards
   // ------------------------------------------------------------
-  // Waiting on the profile too, so a fast submit can't save a record
-  // without its businessProfileId.
-  if (authLoading || (needsProfile && profileLoading)) {
+  if (authLoading) {
     return <LoadingCard label="Loading context..." />;
   }
 
@@ -135,8 +229,19 @@ const UniversalDataCollectionTemplate = ({
     );
   }
 
+  const ActiveFormComponent = FORM_REGISTRY[formType] || AssetForm;
+  const isCustomForm = Boolean(FORM_REGISTRY[formType]);
   const showHeader = Boolean(title || description);
 
+  const resolvedSubmitLabel =
+    submitLabel ||
+    (assetId
+      ? `Update ${formType === "cv" ? "CV" : "record"}`
+      : `Save ${formType === "cv" ? "CV" : "record"}`);
+
+  // ------------------------------------------------------------
+  // Render
+  // ------------------------------------------------------------
   return (
     <div
       className={
@@ -160,15 +265,17 @@ const UniversalDataCollectionTemplate = ({
         </div>
       )}
 
-      <AssetForm
+      <ActiveFormComponent
         assetId={assetId}
-        fields={fields}
-        metadataFields={metadataFields}
+        {...(!isCustomForm
+          ? { fields, metadataFields: resolvedMetadataFields }
+          : {})}
         initialValues={initialData}
-        metadata={metadata}
-        submitLabel={assetId ? "Update record" : "Save record"}
+        metadata={resolvedMetadata}
+        submitLabel={resolvedSubmitLabel}
         onSuccess={handleSuccess}
         onCancel={handleCancel}
+        onDataChange={onDataChange} // 🚨 Passed down to CvForm
       />
     </div>
   );

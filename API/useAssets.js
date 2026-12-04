@@ -13,19 +13,65 @@ import {
 
 import { ASSETS_API_URL, getAuthHeaders } from "./config";
 
+const WRITE_ROLES = new Set(["owner", "admin", "editor"]);
+const RESERVED_ACCESS_EMAILS = new Set(["anyone", "user"]);
+
 // ============================================================
 // HELPERS
 // ============================================================
 
 const getAssetId = (asset) => asset?.id || asset?._id || null;
 
+const normalizeEmail = (email) =>
+  typeof email === "string" ? email.toLowerCase().trim() || null : null;
+
+const sanitizeWriteAccess = (access) => {
+  if (!Array.isArray(access)) return [];
+  const seen = new Set();
+  const result = [];
+
+  for (const entry of access) {
+    const email = normalizeEmail(entry?.email);
+    const role = String(entry?.role || "editor").toLowerCase().trim();
+    if (
+      !email ||
+      RESERVED_ACCESS_EMAILS.has(email) ||
+      !WRITE_ROLES.has(role) ||
+      seen.has(email)
+    ) {
+      continue;
+    }
+    seen.add(email);
+    result.push({ email, role });
+  }
+
+  return result;
+};
+
 const normalizeAsset = (item) => {
   if (!item || typeof item !== "object") return item;
+
+  const hasLegacyAnyone = Array.isArray(item.access)
+    ? item.access.some(
+        (entry) =>
+          normalizeEmail(entry?.email) === "anyone" &&
+          String(entry?.role || "").toLowerCase() === "anyone",
+      )
+    : false;
+
+  const visibility =
+    item.visibility === "public" || item.visibility === "private"
+      ? item.visibility
+      : hasLegacyAnyone
+        ? "public"
+        : "private";
 
   return {
     ...item,
     id: item.id || item._id || null,
     _id: item._id || item.id || null,
+    visibility,
+    access: sanitizeWriteAccess(item.access),
     data: item.data || {},
   };
 };
@@ -36,8 +82,21 @@ const createAssetFormData = (payload) => {
   }
 
   if (payload && typeof payload === "object") {
+    const normalizedPayload = {
+      ...payload,
+      ...(payload.visibility !== undefined
+        ? {
+            visibility:
+              payload.visibility === "public" ? "public" : "private",
+          }
+        : {}),
+      ...(payload.access !== undefined
+        ? { access: sanitizeWriteAccess(payload.access) }
+        : {}),
+    };
+
     const formData = new FormData();
-    formData.append("data", JSON.stringify(payload));
+    formData.append("data", JSON.stringify(normalizedPayload));
     return formData;
   }
 
@@ -53,10 +112,12 @@ const safeJSONStringify = (value, fallback = "{}") => {
 };
 
 const isNonEmptyObject = (value) =>
-  value &&
-  typeof value === "object" &&
-  !Array.isArray(value) &&
-  Object.keys(value).length > 0;
+  Boolean(
+    value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Object.keys(value).length > 0,
+  );
 
 const normalizeGetResponse = (responseData) => {
   if (Array.isArray(responseData)) {
@@ -85,89 +146,103 @@ const normalizeGetResponse = (responseData) => {
   };
 };
 
+const getOptionalAuthHeaders = async (hasUser) => {
+  if (!hasUser) return {};
+  try {
+    return await getAuthHeaders();
+  } catch {
+    return {};
+  }
+};
+
 // ============================================================
 // USE ASSETS HOOK
-//
-// Options (all optional):
-//   type, category, status, filters, sort, pagination
-//   autoFetch (default true) - fetch the list on mount
 // ============================================================
 
-const useAssets = (filters = {}) => {
-  // ==========================================================
-  // STABILIZE CONFIGURATION
-  // ==========================================================
+const useAssets = (options = {}) => {
+  const filtersKey = safeJSONStringify(options);
 
-  const filtersKey = safeJSONStringify(filters);
-
-  // Only changes when the *content* of `filters` changes.
-  const stabilizedFilters = useMemo(
-    () => (typeof filters === "object" && filters !== null ? filters : {}),
+  const stabilizedOptions = useMemo(
+    () => (typeof options === "object" && options !== null ? options : {}),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filtersKey],
   );
 
-  const { type, autoFetch = true } = stabilizedFilters;
+  const hasQueryConfig = Boolean(
+    stabilizedOptions.type ||
+      stabilizedOptions.category ||
+      stabilizedOptions.status ||
+      stabilizedOptions.visibility ||
+      isNonEmptyObject(stabilizedOptions.filters) ||
+      isNonEmptyObject(stabilizedOptions.sort) ||
+      isNonEmptyObject(stabilizedOptions.pagination),
+  );
+
+  const {
+    type,
+    autoFetch = hasQueryConfig,
+    enabled = true,
+    requireAuth = false,
+  } = stabilizedOptions;
 
   const { user, loading: authLoading } = useContext(AuthContext);
-
   const currentUserUid = user?.uid || null;
 
-  // ==========================================================
-  // STATE
-  // ==========================================================
-
   const [assets, setAssets] = useState([]);
-
   const [isFetching, setIsFetching] = useState(false);
   const [mutationCount, setMutationCount] = useState(0);
   const [error, setError] = useState(null);
   const [pagination, setPagination] = useState(null);
 
-  // Used to ignore responses from outdated requests.
   const requestIdRef = useRef(0);
-
   const isMutating = mutationCount > 0;
 
-  const beginMutation = () => setMutationCount((count) => count + 1);
+  const beginMutation = useCallback(() => {
+    setMutationCount((count) => count + 1);
+  }, []);
 
-  const endMutation = () => setMutationCount((count) => Math.max(0, count - 1));
+  const endMutation = useCallback(() => {
+    setMutationCount((count) => Math.max(0, count - 1));
+  }, []);
 
   // ==========================================================
-  // GET ASSETS
+  // GET ASSETS (Public + authenticated reads)
   // ==========================================================
 
   const getAssets = useCallback(
     async (runtimeFilters = {}) => {
+      if (requireAuth && !currentUserUid) {
+        return [];
+      }
+
       const requestId = ++requestIdRef.current;
 
       try {
         setIsFetching(true);
         setError(null);
 
-        const headers = await getAuthHeaders();
+        const headers = await getOptionalAuthHeaders(Boolean(currentUserUid));
 
         const {
           type: configType,
           category,
           status,
+          visibility,
           filters: dataFilters = {},
           sort = {},
           pagination: paginationConfig = {},
-          // Hook-only options, never sent to the server.
           // eslint-disable-next-line no-unused-vars
           autoFetch: _autoFetch,
+          // eslint-disable-next-line no-unused-vars
+          enabled: _enabled,
+          // eslint-disable-next-line no-unused-vars
+          requireAuth: _requireAuth,
           ...extraFilters
-        } = stabilizedFilters;
+        } = stabilizedOptions;
 
-        // Runtime filters override hook configuration.
         const runtimeDataFilters = runtimeFilters.filters || {};
         const runtimeSort = runtimeFilters.sort || {};
         const runtimePagination = runtimeFilters.pagination || {};
-
-        // ----------------------------------------------------
-        // MERGE DATA FILTERS
-        // ----------------------------------------------------
 
         const mergedDataFilters = {
           ...dataFilters,
@@ -190,20 +265,16 @@ const useAssets = (filters = {}) => {
           mergedDataFilters["data.status"] = status;
         }
 
-        const mergedSort = { ...sort, ...runtimeSort };
+        const effectiveVisibility = runtimeFilters.visibility ?? visibility;
 
+        const mergedSort = { ...sort, ...runtimeSort };
         const mergedPagination = {
           ...paginationConfig,
           ...runtimePagination,
         };
 
-        // ----------------------------------------------------
-        // BUILD QUERY PARAMS
-        // ----------------------------------------------------
-
         const params = {
           ...extraFilters,
-
           ...Object.fromEntries(
             Object.entries(runtimeFilters).filter(
               ([key]) =>
@@ -212,13 +283,15 @@ const useAssets = (filters = {}) => {
                   "sort",
                   "pagination",
                   "type",
+                  "visibility",
                   "autoFetch",
+                  "enabled",
+                  "requireAuth",
                 ].includes(key),
             ),
           ),
-
-          // Applied last so callers cannot override the hook's type.
           ...(configType && { type: configType }),
+          ...(effectiveVisibility && { visibility: effectiveVisibility }),
         };
 
         if (isNonEmptyObject(mergedDataFilters)) {
@@ -229,14 +302,9 @@ const useAssets = (filters = {}) => {
           params.sort = safeJSONStringify(mergedSort);
         }
 
-        // Do not send empty pagination objects.
         if (isNonEmptyObject(mergedPagination)) {
           params.pagination = safeJSONStringify(mergedPagination);
         }
-
-        // ----------------------------------------------------
-        // REQUEST
-        // ----------------------------------------------------
 
         const response = await axios.get(ASSETS_API_URL, {
           params,
@@ -245,7 +313,6 @@ const useAssets = (filters = {}) => {
 
         const result = normalizeGetResponse(response.data);
 
-        // Ignore the response if a newer request has started.
         if (requestId === requestIdRef.current) {
           setAssets(result.items);
           setPagination(result.pagination);
@@ -254,11 +321,9 @@ const useAssets = (filters = {}) => {
         return result.items;
       } catch (err) {
         console.error("GET ASSETS ERROR:", err);
-
         if (requestId === requestIdRef.current) {
           setError(err);
         }
-
         throw err;
       } finally {
         if (requestId === requestIdRef.current) {
@@ -266,7 +331,7 @@ const useAssets = (filters = {}) => {
         }
       }
     },
-    [stabilizedFilters],
+    [stabilizedOptions, requireAuth, currentUserUid],
   );
 
   // ==========================================================
@@ -293,25 +358,22 @@ const useAssets = (filters = {}) => {
 
         const newAsset = normalizeAsset(response.data);
 
-        // Only add the new item locally when it would really appear
-        // in this list. Otherwise refetch (if this hook loads a list).
         const hasListConfig =
-          isNonEmptyObject(stabilizedFilters.filters) ||
-          isNonEmptyObject(stabilizedFilters.sort) ||
-          isNonEmptyObject(stabilizedFilters.pagination) ||
-          (stabilizedFilters.category !== undefined &&
-            stabilizedFilters.category !== null) ||
-          (stabilizedFilters.status !== undefined &&
-            stabilizedFilters.status !== null);
+          isNonEmptyObject(stabilizedOptions.filters) ||
+          isNonEmptyObject(stabilizedOptions.sort) ||
+          isNonEmptyObject(stabilizedOptions.pagination) ||
+          (stabilizedOptions.category !== undefined &&
+            stabilizedOptions.category !== null) ||
+          (stabilizedOptions.status !== undefined &&
+            stabilizedOptions.status !== null) ||
+          Boolean(stabilizedOptions.visibility);
 
         const matchesType = !type || type === "all" || newAsset?.type === type;
 
         if (!hasListConfig && matchesType) {
           setAssets((previous) => [newAsset, ...previous]);
-        } else if (autoFetch) {
-          getAssets().catch(() => {
-            // Error is already stored in hook state.
-          });
+        } else if (autoFetch && enabled) {
+          getAssets().catch(() => {});
         }
 
         return newAsset;
@@ -323,7 +385,16 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [currentUserUid, type, autoFetch, stabilizedFilters, getAssets],
+    [
+      currentUserUid,
+      type,
+      autoFetch,
+      enabled,
+      stabilizedOptions,
+      getAssets,
+      beginMutation,
+      endMutation,
+    ],
   );
 
   // ==========================================================
@@ -371,7 +442,7 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [currentUserUid],
+    [currentUserUid, beginMutation, endMutation],
   );
 
   // ==========================================================
@@ -411,7 +482,7 @@ const useAssets = (filters = {}) => {
         endMutation();
       }
     },
-    [currentUserUid],
+    [currentUserUid, beginMutation, endMutation],
   );
 
   // ==========================================================
@@ -419,30 +490,21 @@ const useAssets = (filters = {}) => {
   // ==========================================================
 
   useEffect(() => {
-    if (authLoading || !autoFetch) return;
+    if (authLoading || !enabled || !autoFetch) return;
+    if (requireAuth && !currentUserUid) return;
 
     getAssets().catch(() => {
       // Error is already stored in hook state.
     });
-  }, [authLoading, autoFetch, getAssets]);
-
-  // ==========================================================
-  // RETURN
-  // ==========================================================
+  }, [authLoading, enabled, autoFetch, requireAuth, currentUserUid, getAssets]);
 
   return {
     assets,
-
-    // Combined flag, same meaning as before.
     loading: isFetching || isMutating || authLoading,
-
-    // New, finer-grained flags (optional to use).
     isFetching,
     isMutating,
-
     error,
     pagination,
-
     getAssets,
     createAsset,
     updateAsset,

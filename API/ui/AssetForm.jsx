@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-
 import {
   Loader2,
   Upload,
@@ -20,144 +19,93 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-
 import useAssets from "@/API/useAssets";
 
-// ============================================================
-// CONSTANTS
-// ============================================================
-
-// Stable references: inline `= {}` / `= []` defaults create a new object
-// on every render, which breaks memoization and effect dependencies.
 const EMPTY_OBJECT = Object.freeze({});
 const EMPTY_ARRAY = Object.freeze([]);
+const ARRAY_TYPES = new Set(["multiselect", "tags", "repeater"]);
+const TOGGLE_TYPES = new Set(["checkbox", "switch"]);
 
-const INPUT_CLASSES =
+const INPUT_CLS =
   "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500";
-
-const LABEL_CLASSES = "block text-xs font-semibold text-zinc-700";
-
-const DROPZONE_CLASSES =
+const LABEL_CLS = "block text-xs font-semibold text-zinc-700";
+const DROPZONE_CLS =
   "relative flex min-h-[100px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4 text-center hover:bg-zinc-100 focus-within:ring-2 focus-within:ring-zinc-400";
 
 // ============================================================
 // HELPERS
 // ============================================================
 
-const getPathValue = (object, path) => {
-  if (!object || !path) return undefined;
-  return path.split(".").reduce((current, key) => current?.[key], object);
-};
+const getPath = (obj, path) =>
+  !obj || !path ? undefined : path.split(".").reduce((acc, k) => acc?.[k], obj);
 
-const getInitialValues = (fields, initialValues) => {
-  const values = {};
-
-  fields.forEach((field) => {
-    const rawValue =
-      initialValues?.[field.name] ??
-      field.defaultValue ??
-      field.value ??
-      (["multiselect", "tags", "repeater"].includes(field.type)
-        ? []
-        : field.type === "checkbox" || field.type === "switch"
-          ? false
-          : "");
-
-    values[field.name] =
-      field.type === "number" && rawValue !== ""
-        ? Number(rawValue)
-        : rawValue;
-  });
-
-  return values;
-};
-
-const getInitialMetadata = (fields, metadata) => {
-  const values = {};
-
-  fields.forEach((field) => {
-    const rawValue =
-      metadata?.[field.name] ?? field.defaultValue ?? field.value ?? "";
-
-    values[field.name] =
-      field.type === "json" && typeof rawValue !== "string"
-        ? JSON.stringify(rawValue, null, 2)
-        : rawValue;
-  });
-
-  return values;
-};
-
-const getImageUrl = (value) => {
-  if (!value) return "";
-  if (typeof value === "string") return value;
-
-  if (typeof value === "object") {
-    return (
-      value.secure_url ||
-      value.url ||
-      value.imageUrl ||
-      value.photoURL ||
-      value.src ||
-      ""
-    );
-  }
-
-  return "";
+const getImageUrl = (val) => {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  return val.secure_url || val.url || val.imageUrl || val.photoURL || val.src || "";
 };
 
 const normalizeOptions = (options = EMPTY_ARRAY) =>
-  options.map((option) => {
-    if (option && typeof option === "object" && !Array.isArray(option)) {
-      return {
-        label: option.label ?? String(option.value ?? ""),
-        value: option.value ?? "",
-      };
-    }
-    return { label: String(option), value: option };
-  });
+  options.map((opt) =>
+    opt && typeof opt === "object" && !Array.isArray(opt)
+      ? { label: opt.label ?? String(opt.value ?? ""), value: opt.value ?? "" }
+      : { label: String(opt), value: opt }
+  );
 
-const isFieldVisible = (field, values) => {
-  if (typeof field.showIf === "function") {
-    return Boolean(field.showIf(values));
-  }
-
-  if (field.dependsOn) {
-    const dependentValue = values[field.dependsOn];
-
-    if (field.equals !== undefined) return dependentValue === field.equals;
-    if (field.notEquals !== undefined) return dependentValue !== field.notEquals;
-    if (field.isTruthy) return Boolean(dependentValue);
-  }
-
-  return true;
-};
-
-// Cheap identity for "did the field list change shape?" (replaces
-// JSON.stringify of the whole config on every render).
-const fieldsSignature = (list) =>
+const schemaKey = (list) =>
   list.map((f) => `${f.name}:${f.type || "text"}`).join("|");
 
-const getErrorMessage = (err) =>
-  err?.response?.data?.error ||
-  err?.message ||
-  "Something went wrong while saving.";
+const getErrMsg = (err) =>
+  err?.response?.data?.error || err?.message || "Something went wrong while saving.";
 
-// Browsers anchor the HTML `pattern` attribute to the whole value.
 const matchesPattern = (pattern, value) => {
   try {
     return new RegExp(`^(?:${pattern})$`).test(value);
   } catch {
-    return true; // an invalid pattern shouldn't block saving
+    return true;
   }
 };
 
-// Runs an effect on updates only, not on first mount.
-const useUpdateEffect = (effect, deps) => {
-  const isFirstRun = useRef(true);
+const isVisible = (field, values) => {
+  if (typeof field.showIf === "function") return Boolean(field.showIf(values));
+  if (!field.dependsOn) return true;
+  const dep = values[field.dependsOn];
+  if (field.equals !== undefined) return dep === field.equals;
+  if (field.notEquals !== undefined) return dep !== field.notEquals;
+  if (field.isTruthy) return Boolean(dep);
+  return true;
+};
+
+const buildInitialValues = (fields, source) => {
+  const out = {};
+  for (const f of fields) {
+    const raw =
+      source?.[f.name] ??
+      f.defaultValue ??
+      f.value ??
+      (ARRAY_TYPES.has(f.type) ? [] : TOGGLE_TYPES.has(f.type) ? false : "");
+    out[f.name] = f.type === "number" && raw !== "" ? Number(raw) : raw;
+  }
+  return out;
+};
+
+const buildInitialMetadata = (fields, meta) => {
+  const out = {};
+  for (const f of fields) {
+    const raw = meta?.[f.name] ?? f.defaultValue ?? f.value ?? "";
+    out[f.name] =
+      f.type === "json" && typeof raw !== "string"
+        ? JSON.stringify(raw, null, 2)
+        : raw;
+  }
+  return out;
+};
+
+const useSyncOnChange = (effect, deps) => {
+  const first = useRef(true);
   useEffect(() => {
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
+    if (first.current) {
+      first.current = false;
       return undefined;
     }
     return effect();
@@ -166,37 +114,39 @@ const useUpdateEffect = (effect, deps) => {
 };
 
 // ============================================================
-// IMAGE PREVIEW
+// SUBCOMPONENTS
 // ============================================================
+
+const OptionList = ({ options }) =>
+  normalizeOptions(options).map((opt) => (
+    <option key={String(opt.value)} value={opt.value}>
+      {opt.label}
+    </option>
+  ));
 
 const ImagePreview = ({ file, value, label }) => {
   const [previewUrl, setPreviewUrl] = useState("");
-  const [imageError, setImageError] = useState(false);
-
+  const [failed, setFailed] = useState(false);
   const existingUrl = getImageUrl(value);
 
   useEffect(() => {
-    setImageError(false);
-
+    setFailed(false);
     if (!file) {
       setPreviewUrl("");
       return undefined;
     }
-
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-
-    return () => URL.revokeObjectURL(objectUrl);
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
   }, [file, existingUrl]);
 
-  const imageUrl = previewUrl || existingUrl;
-
-  if (!imageUrl || imageError) {
+  const src = previewUrl || existingUrl;
+  if (!src || failed) {
     return (
       <div className="flex h-36 w-36 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 text-zinc-400">
         <ImageIcon size={28} aria-hidden="true" />
         <span className="mt-2 text-[11px]">
-          {imageError ? "Unable to display image" : "No image selected"}
+          {failed ? "Unable to display image" : "No image selected"}
         </span>
       </div>
     );
@@ -206,23 +156,18 @@ const ImagePreview = ({ file, value, label }) => {
     <div className="space-y-2">
       <div className="h-36 w-36 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
         <img
-          src={imageUrl}
+          src={src}
           alt={label || "Image preview"}
           className="h-full w-full object-cover"
-          onError={() => setImageError(true)}
+          onError={() => setFailed(true)}
         />
       </div>
-
       <p className="max-w-36 truncate text-center text-[10px] text-zinc-500">
         {file ? "New image preview" : "Current image"}
       </p>
     </div>
   );
 };
-
-// ============================================================
-// TOGGLE (checkbox + switch share one component, main + metadata)
-// ============================================================
 
 const Toggle = ({ id, variant, checked, disabled, required, text, onChange }) => {
   if (variant === "switch") {
@@ -233,11 +178,9 @@ const Toggle = ({ id, variant, checked, disabled, required, text, onChange }) =>
           type="checkbox"
           checked={checked}
           disabled={disabled}
-          onChange={(event) => onChange(event.target.checked)}
+          onChange={(e) => onChange(e.target.checked)}
           className="peer sr-only"
         />
-        {/* The knob is a pseudo-element on the track itself: `peer-*`
-            only works on siblings, so a child element could never move. */}
         <span className="relative h-6 w-11 rounded-full bg-zinc-300 transition after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition after:content-[''] peer-checked:bg-zinc-900 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400" />
         <span className="text-sm text-zinc-700">{text}</span>
       </label>
@@ -252,7 +195,7 @@ const Toggle = ({ id, variant, checked, disabled, required, text, onChange }) =>
         checked={checked}
         disabled={disabled}
         required={required}
-        onChange={(event) => onChange(event.target.checked)}
+        onChange={(e) => onChange(e.target.checked)}
         className="h-4 w-4 rounded border-zinc-300"
       />
       <span>{text}</span>
@@ -260,21 +203,15 @@ const Toggle = ({ id, variant, checked, disabled, required, text, onChange }) =>
   );
 };
 
-// ============================================================
-// RELATION FIELD
-// ============================================================
-
 const RelationField = ({ id, field, value, disabled, onChange }) => {
-  const relation = field.relation || EMPTY_OBJECT;
-
   const {
     assetType,
     labelField = "data.name",
     valueField = "id",
-    filters = EMPTY_OBJECT, // stable defaults: new {} each render can
-    sort = EMPTY_OBJECT, //    make useAssets refetch in a loop
+    filters = EMPTY_OBJECT,
+    sort = EMPTY_OBJECT,
     filterRecord,
-  } = relation;
+  } = field.relation || EMPTY_OBJECT;
 
   const { assets: fetched, loading, error } = useAssets({
     type: assetType || "all",
@@ -287,19 +224,17 @@ const RelationField = ({ id, field, value, disabled, onChange }) => {
   const options = useMemo(
     () =>
       assets
-        .filter((asset) =>
-          typeof filterRecord === "function" ? filterRecord(asset) : true
-        )
-        .map((asset) => ({
-          value: getPathValue(asset, valueField),
-          label: getPathValue(asset, labelField),
+        .filter((a) => (typeof filterRecord === "function" ? filterRecord(a) : true))
+        .map((a) => ({
+          value: getPath(a, valueField),
+          label: getPath(a, labelField),
         }))
         .filter(
-          (option) =>
-            option.value !== undefined &&
-            option.value !== null &&
-            option.label !== undefined &&
-            option.label !== null
+          (o) =>
+            o.value !== undefined &&
+            o.value !== null &&
+            o.label !== undefined &&
+            o.label !== null
         ),
     [assets, valueField, labelField, filterRecord]
   );
@@ -311,40 +246,26 @@ const RelationField = ({ id, field, value, disabled, onChange }) => {
         value={value ?? ""}
         disabled={disabled || loading}
         required={field.required}
-        onChange={(event) => {
-          const selectedValue = event.target.value;
-
-          if (!selectedValue) {
-            onChange("", null);
-            return;
-          }
-
-          const selectedAsset =
-            assets.find(
-              (asset) =>
-                String(getPathValue(asset, valueField)) ===
-                String(selectedValue)
-            ) || null;
-
-          onChange(selectedValue, selectedAsset);
+        onChange={(e) => {
+          const selected = e.target.value;
+          if (!selected) return onChange("", null);
+          const match =
+            assets.find((a) => String(getPath(a, valueField)) === String(selected)) ||
+            null;
+          onChange(selected, match);
         }}
-        className={INPUT_CLASSES}
+        className={INPUT_CLS}
       >
         <option value="">
           {loading ? "Loading options..." : `Select ${field.label}`}
         </option>
-
-        {options.map((option) => (
-          <option key={String(option.value)} value={option.value}>
-            {option.label}
+        {options.map((o) => (
+          <option key={String(o.value)} value={o.value}>
+            {o.label}
           </option>
         ))}
       </select>
-
-      {error && (
-        <p className="text-xs text-red-600">Unable to load related records.</p>
-      )}
-
+      {error && <p className="text-xs text-red-600">Unable to load related records.</p>}
       {!loading && !error && options.length === 0 && (
         <p className="text-xs text-amber-600">No available records found.</p>
       )}
@@ -352,56 +273,39 @@ const RelationField = ({ id, field, value, disabled, onChange }) => {
   );
 };
 
-// ============================================================
-// REPEATER FIELD
-// ============================================================
-
 const RepeaterField = ({ id, labelId, field, value, disabled, onChange }) => {
   const items = Array.isArray(value) ? value : EMPTY_ARRAY;
   const subFields = field.fields || EMPTY_ARRAY;
   const itemLabel = field.itemLabel || "Item";
 
-  const updateItem = (index, name, newValue) => {
-    const updated = [...items];
-    updated[index] = { ...updated[index], [name]: newValue };
-    onChange(updated);
-  };
+  const updateItem = (idx, name, val) =>
+    onChange(items.map((item, i) => (i === idx ? { ...item, [name]: val } : item)));
 
   const addItem = () => {
-    const newItem = {};
-
-    subFields.forEach((subField) => {
-      newItem[subField.name] =
-        subField.defaultValue ??
-        (subField.type === "checkbox" || subField.type === "switch"
-          ? false
-          : "");
-    });
-
-    onChange([...items, newItem]);
-  };
-
-  const removeItem = (index) => {
-    onChange(items.filter((_, itemIndex) => itemIndex !== index));
+    const next = {};
+    for (const sub of subFields) {
+      next[sub.name] =
+        sub.defaultValue ?? (TOGGLE_TYPES.has(sub.type) ? false : "");
+    }
+    onChange([...items, next]);
   };
 
   return (
     <div role="group" aria-labelledby={labelId} className="space-y-3">
-      {items.map((item, index) => (
+      {items.map((item, idx) => (
         <div
-          key={index}
+          key={idx}
           className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
         >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-700">
-              {itemLabel} {index + 1}
+              {itemLabel} {idx + 1}
             </span>
-
             <button
               type="button"
               disabled={disabled}
-              onClick={() => removeItem(index)}
-              aria-label={`Remove ${itemLabel} ${index + 1}`}
+              onClick={() => onChange(items.filter((_, i) => i !== idx))}
+              aria-label={`Remove ${itemLabel} ${idx + 1}`}
               className="rounded p-1 text-red-500 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
             >
               <Trash2 size={15} aria-hidden="true" />
@@ -409,69 +313,56 @@ const RepeaterField = ({ id, labelId, field, value, disabled, onChange }) => {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {subFields.map((subField) => {
-              const subId = `${id}-${index}-${subField.name}`;
-              const subValue = item[subField.name];
+            {subFields.map((sub) => {
+              const subId = `${id}-${idx}-${sub.name}`;
+              const subVal = item[sub.name];
 
               return (
-                <div key={subField.name} className="space-y-1">
-                  <label
-                    htmlFor={subId}
-                    className="text-xs font-medium text-zinc-600"
-                  >
-                    {subField.label}
+                <div key={sub.name} className="space-y-1">
+                  <label htmlFor={subId} className="text-xs font-medium text-zinc-600">
+                    {sub.label}
                   </label>
 
-                  {subField.type === "select" ? (
+                  {sub.type === "select" ? (
                     <select
                       id={subId}
-                      value={subValue ?? ""}
+                      value={subVal ?? ""}
                       disabled={disabled}
-                      onChange={(event) =>
-                        updateItem(index, subField.name, event.target.value)
-                      }
-                      className={INPUT_CLASSES}
+                      onChange={(e) => updateItem(idx, sub.name, e.target.value)}
+                      className={INPUT_CLS}
                     >
-                      <option value="">Select {subField.label}</option>
-
-                      {normalizeOptions(subField.options).map((option) => (
-                        <option key={String(option.value)} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
+                      <option value="">Select {sub.label}</option>
+                      <OptionList options={sub.options} />
                     </select>
-                  ) : subField.type === "checkbox" ||
-                    subField.type === "switch" ? (
+                  ) : TOGGLE_TYPES.has(sub.type) ? (
                     <input
                       id={subId}
                       type="checkbox"
-                      checked={Boolean(subValue)}
+                      checked={Boolean(subVal)}
                       disabled={disabled}
-                      onChange={(event) =>
-                        updateItem(index, subField.name, event.target.checked)
-                      }
+                      onChange={(e) => updateItem(idx, sub.name, e.target.checked)}
                     />
                   ) : (
                     <input
                       id={subId}
-                      type={subField.type || "text"}
-                      value={subValue ?? ""}
-                      min={subField.min}
-                      max={subField.max}
-                      step={subField.step}
+                      type={sub.type || "text"}
+                      value={subVal ?? ""}
+                      min={sub.min}
+                      max={sub.max}
+                      step={sub.step}
                       disabled={disabled}
-                      onChange={(event) =>
+                      onChange={(e) =>
                         updateItem(
-                          index,
-                          subField.name,
-                          subField.type === "number"
-                            ? event.target.value === ""
+                          idx,
+                          sub.name,
+                          sub.type === "number"
+                            ? e.target.value === ""
                               ? ""
-                              : Number(event.target.value)
-                            : event.target.value
+                              : Number(e.target.value)
+                            : e.target.value
                         )
                       }
-                      className={INPUT_CLASSES}
+                      className={INPUT_CLS}
                     />
                   )}
                 </div>
@@ -496,9 +387,6 @@ const RepeaterField = ({ id, labelId, field, value, disabled, onChange }) => {
 
 // ============================================================
 // FIELD ROW
-// One memoized unit per field (label + control + description), used for
-// both main fields and metadata. It only re-renders when ITS props change,
-// so typing in one input no longer re-renders every other field.
 // ============================================================
 
 const FieldRow = memo(function FieldRow({
@@ -534,49 +422,41 @@ const FieldRow = memo(function FieldRow({
     placeholder || `Enter ${String(label || name).toLowerCase()}...`;
 
   const renderControl = () => {
-    // IMAGE
     if (type === "image") {
-      const selectedFile = selectedFiles[0] || null;
-
+      const file = selectedFiles[0] || null;
       return (
         <div className="flex flex-col gap-4 sm:flex-row">
-          <ImagePreview file={selectedFile} value={value} label={label} />
-
+          <ImagePreview file={file} value={value} label={label} />
           <div className="flex-1 space-y-3">
-            <label className={DROPZONE_CLASSES}>
+            <label className={DROPZONE_CLS}>
               <Upload className="mb-2 h-5 w-5 text-zinc-500" aria-hidden="true" />
-
               <span className="text-xs font-medium text-zinc-700">
-                {selectedFile ? "Choose another image" : "Upload image"}
+                {file ? "Choose another image" : "Upload image"}
               </span>
-
               <span className="mt-1 text-[11px] text-zinc-500">
                 Supported image formats
               </span>
-
               <input
                 id={id}
                 type="file"
                 accept={accept || "image/*"}
                 disabled={isDisabled}
-                required={required && !value && !selectedFile}
-                onChange={(event) => {
-                  onFiles?.(name, event.target.files, false);
-                  event.target.value = "";
+                required={required && !value && !file}
+                onChange={(e) => {
+                  onFiles?.(name, e.target.files, false);
+                  e.target.value = "";
                 }}
                 className="absolute inset-0 cursor-pointer opacity-0"
               />
             </label>
-
-            {selectedFile && (
+            {file && (
               <div className="flex items-center justify-between rounded-md border p-2 text-xs">
-                <span className="truncate">{selectedFile.name}</span>
-
+                <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => onRemoveFile?.(name, 0)}
                   disabled={isDisabled}
-                  aria-label={`Remove ${selectedFile.name}`}
+                  aria-label={`Remove ${file.name}`}
                 >
                   <X size={15} aria-hidden="true" />
                 </button>
@@ -587,21 +467,15 @@ const FieldRow = memo(function FieldRow({
       );
     }
 
-    // FILE
     if (type === "file") {
       return (
         <div className="space-y-3">
-          <label className={DROPZONE_CLASSES}>
+          <label className={DROPZONE_CLS}>
             <Upload className="mb-2 h-5 w-5 text-zinc-500" aria-hidden="true" />
-
-            <span className="text-xs font-medium text-zinc-700">
-              Click to upload
-            </span>
-
+            <span className="text-xs font-medium text-zinc-700">Click to upload</span>
             <span className="mt-1 text-[11px] text-zinc-500">
               {multiple ? "Select multiple files" : "Select a file"}
             </span>
-
             <input
               id={id}
               type="file"
@@ -609,28 +483,26 @@ const FieldRow = memo(function FieldRow({
               multiple={multiple}
               disabled={isDisabled}
               required={required && !value && selectedFiles.length === 0}
-              onChange={(event) => {
-                onFiles?.(name, event.target.files, multiple);
-                event.target.value = "";
+              onChange={(e) => {
+                onFiles?.(name, e.target.files, multiple);
+                e.target.value = "";
               }}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
           </label>
-
-          {selectedFiles.map((file, index) => (
+          {selectedFiles.map((file, idx) => (
             <div
-              key={`${file.name}-${file.size}-${index}`}
+              key={`${file.name}-${file.size}-${idx}`}
               className="flex items-center justify-between rounded-md border p-2 text-xs"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <FileText size={15} aria-hidden="true" />
                 <span className="truncate">{file.name}</span>
               </div>
-
               <button
                 type="button"
                 disabled={isDisabled}
-                onClick={() => onRemoveFile?.(name, index)}
+                onClick={() => onRemoveFile?.(name, idx)}
                 aria-label={`Remove ${file.name}`}
               >
                 <X size={15} aria-hidden="true" />
@@ -641,7 +513,6 @@ const FieldRow = memo(function FieldRow({
       );
     }
 
-    // RELATION
     if (type === "relation") {
       return (
         <RelationField
@@ -649,14 +520,11 @@ const FieldRow = memo(function FieldRow({
           field={field}
           value={value}
           disabled={isDisabled}
-          onChange={(selectedValue, selectedAsset) =>
-            onRelationChange?.(field, selectedValue, selectedAsset)
-          }
+          onChange={(val, asset) => onRelationChange?.(field, val, asset)}
         />
       );
     }
 
-    // SELECT
     if (type === "select") {
       return (
         <select
@@ -664,21 +532,15 @@ const FieldRow = memo(function FieldRow({
           value={value}
           disabled={isDisabled}
           required={required}
-          onChange={(event) => onChange(name, event.target.value, type)}
-          className={INPUT_CLASSES}
+          onChange={(e) => onChange(name, e.target.value, type)}
+          className={INPUT_CLS}
         >
           <option value="">{placeholder || `Select ${label}`}</option>
-
-          {normalizeOptions(options).map((option) => (
-            <option key={String(option.value)} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          <OptionList options={options} />
         </select>
       );
     }
 
-    // MULTISELECT
     if (type === "multiselect") {
       return (
         <select
@@ -687,55 +549,45 @@ const FieldRow = memo(function FieldRow({
           value={Array.isArray(value) ? value : EMPTY_ARRAY}
           disabled={isDisabled}
           required={required}
-          onChange={(event) =>
+          onChange={(e) =>
             onChange(
               name,
-              Array.from(event.target.selectedOptions, (o) => o.value),
+              Array.from(e.target.selectedOptions, (o) => o.value),
               type
             )
           }
-          className={`${INPUT_CLASSES} min-h-[120px]`}
+          className={`${INPUT_CLS} min-h-[120px]`}
         >
-          {normalizeOptions(options).map((option) => (
-            <option key={String(option.value)} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          <OptionList options={options} />
         </select>
       );
     }
 
-    // RADIO
     if (type === "radio") {
       return (
-        <div
-          role="radiogroup"
-          aria-labelledby={labelId}
-          className="flex flex-wrap gap-4"
-        >
-          {normalizeOptions(options).map((option) => (
+        <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-4">
+          {normalizeOptions(options).map((opt) => (
             <label
-              key={String(option.value)}
+              key={String(opt.value)}
               className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700"
             >
               <input
                 type="radio"
                 name={id}
-                value={option.value}
-                checked={String(value) === String(option.value)}
+                value={opt.value}
+                checked={String(value) === String(opt.value)}
                 disabled={isDisabled}
                 required={required}
-                onChange={() => onChange(name, option.value, type)}
+                onChange={() => onChange(name, opt.value, type)}
               />
-              {option.label}
+              {opt.label}
             </label>
           ))}
         </div>
       );
     }
 
-    // CHECKBOX / SWITCH
-    if (type === "checkbox" || type === "switch") {
+    if (TOGGLE_TYPES.has(type)) {
       return (
         <Toggle
           id={id}
@@ -753,38 +605,29 @@ const FieldRow = memo(function FieldRow({
       );
     }
 
-    // TAGS
     if (type === "tags") {
       const tags = Array.isArray(value) ? value : EMPTY_ARRAY;
-
       const commitTag = (input) => {
-        const newTag = input.value.trim();
-        if (newTag && !tags.includes(newTag)) {
-          onChange(name, [...tags, newTag], type);
-        }
+        const tag = input.value.trim();
+        if (tag && !tags.includes(tag)) onChange(name, [...tags, tag], type);
         input.value = "";
       };
 
       return (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
-            {tags.map((tag, index) => (
+            {tags.map((tag, idx) => (
               <span
-                key={`${tag}-${index}`}
+                key={`${tag}-${idx}`}
                 className="flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-700"
               >
                 {tag}
-
                 <button
                   type="button"
                   disabled={isDisabled}
                   aria-label={`Remove tag ${tag}`}
                   onClick={() =>
-                    onChange(
-                      name,
-                      tags.filter((_, i) => i !== index),
-                      type
-                    )
+                    onChange(name, tags.filter((_, i) => i !== idx), type)
                   }
                 >
                   <X size={12} aria-hidden="true" />
@@ -792,26 +635,23 @@ const FieldRow = memo(function FieldRow({
               </span>
             ))}
           </div>
-
           <input
             id={id}
             type="text"
             disabled={isDisabled}
             placeholder={placeholder || "Type and press Enter"}
-            className={INPUT_CLASSES}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              commitTag(event.currentTarget);
+            className={INPUT_CLS}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              commitTag(e.currentTarget);
             }}
-            // A tag typed but never confirmed with Enter used to be lost on save.
-            onBlur={(event) => commitTag(event.currentTarget)}
+            onBlur={(e) => commitTag(e.currentTarget)}
           />
         </div>
       );
     }
 
-    // REPEATER
     if (type === "repeater") {
       return (
         <RepeaterField
@@ -820,12 +660,11 @@ const FieldRow = memo(function FieldRow({
           field={field}
           value={value}
           disabled={isDisabled}
-          onChange={(newValue) => onChange(name, newValue, type)}
+          onChange={(val) => onChange(name, val, type)}
         />
       );
     }
 
-    // TEXTAREA / JSON
     if (type === "textarea" || type === "json") {
       return (
         <textarea
@@ -835,13 +674,12 @@ const FieldRow = memo(function FieldRow({
           placeholder={resolvedPlaceholder}
           disabled={isDisabled}
           required={required}
-          onChange={(event) => onChange(name, event.target.value, type)}
-          className={`${INPUT_CLASSES} ${type === "json" ? "font-mono" : ""}`}
+          onChange={(e) => onChange(name, e.target.value, type)}
+          className={`${INPUT_CLS} ${type === "json" ? "font-mono" : ""}`}
         />
       );
     }
 
-    // STANDARD INPUTS
     return (
       <input
         id={id}
@@ -856,46 +694,37 @@ const FieldRow = memo(function FieldRow({
         placeholder={resolvedPlaceholder}
         disabled={isDisabled}
         required={required}
-        onChange={(event) =>
+        onChange={(e) =>
           onChange(
             name,
             type === "number" || type === "range"
-              ? event.target.value === ""
+              ? e.target.value === ""
                 ? ""
-                : Number(event.target.value)
-              : event.target.value,
+                : Number(e.target.value)
+              : e.target.value,
             type
           )
         }
-        className={INPUT_CLASSES}
+        className={INPUT_CLS}
       />
     );
   };
 
-  const hasOwnLabel = type === "checkbox" || type === "switch";
+  const hasOwnLabel = TOGGLE_TYPES.has(type);
   const isGroup = type === "radio" || type === "repeater";
-
-  const labelContent = (
-    <>
-      {label}
-      {required && (
-        <span className="ml-0.5 text-red-500" aria-hidden="true">
-          *
-        </span>
-      )}
-    </>
-  );
 
   return (
     <div className={className}>
       {!hasOwnLabel &&
         (isGroup ? (
-          <span id={labelId} className={LABEL_CLASSES}>
-            {labelContent}
+          <span id={labelId} className={LABEL_CLS}>
+            {label}
+            {required && <span className="ml-0.5 text-red-500">*</span>}
           </span>
         ) : (
-          <label htmlFor={id} className={LABEL_CLASSES}>
-            {labelContent}
+          <label htmlFor={id} className={LABEL_CLS}>
+            {label}
+            {required && <span className="ml-0.5 text-red-500">*</span>}
           </label>
         ))}
 
@@ -924,206 +753,140 @@ const AssetForm = ({
   onCancel,
 }) => {
   const formId = useId();
-
-  // NOTE: called with no arguments only to get the mutations. If this hook
-  // fetches a list by default, every form open triggers that fetch.
   const { createAsset, updateAsset, loading, error } = useAssets();
 
   const [formData, setFormData] = useState(() =>
-    getInitialValues(fields, initialValues)
+    buildInitialValues(fields, initialValues)
   );
   const [metadataFormData, setMetadataFormData] = useState(() =>
-    getInitialMetadata(metadataFields, metadata)
+    buildInitialMetadata(metadataFields, metadata)
   );
   const [files, setFiles] = useState({});
   const [metadataError, setMetadataError] = useState("");
   const [submitError, setSubmitError] = useState("");
-
   const submittingRef = useRef(false);
 
-  // ----------------------------------------------------------
-  // Reset logic
-  // Main form: only when the record or field shape changes.
-  // Metadata is reset separately, and ONLY when the values of the
-  // metadata fields themselves change. Before, any change to the metadata
-  // object (e.g. profileId finishing loading) wiped everything the user had
-  // already typed.
-  // ----------------------------------------------------------
-  const fieldsSig = useMemo(() => fieldsSignature(fields), [fields]);
-  const metadataFieldsSig = useMemo(
-    () => fieldsSignature(metadataFields),
-    [metadataFields]
-  );
-  const initialValuesKey = useMemo(
-    () => JSON.stringify(initialValues),
-    [initialValues]
-  );
-  const metadataValuesKey = useMemo(
+  const fieldsSig = useMemo(() => schemaKey(fields), [fields]);
+  const metaSig = useMemo(() => schemaKey(metadataFields), [metadataFields]);
+  const valuesKey = useMemo(() => JSON.stringify(initialValues), [initialValues]);
+  const metaKey = useMemo(
     () =>
-      JSON.stringify(metadataFields.map((f) => metadata?.[f.name] ?? null)),
+      JSON.stringify({
+        visibility: metadata?.visibility ?? null,
+        vals: metadataFields.map((f) => metadata?.[f.name] ?? null),
+      }),
     [metadataFields, metadata]
   );
 
-  useUpdateEffect(() => {
-    setFormData(getInitialValues(fields, initialValues));
+  useSyncOnChange(() => {
+    setFormData(buildInitialValues(fields, initialValues));
     setFiles({});
     setSubmitError("");
     return undefined;
-  }, [assetId, fieldsSig, initialValuesKey]);
+  }, [assetId, fieldsSig, valuesKey]);
 
-  useUpdateEffect(() => {
-    setMetadataFormData(getInitialMetadata(metadataFields, metadata));
+  useSyncOnChange(() => {
+    setMetadataFormData(buildInitialMetadata(metadataFields, metadata));
     setMetadataError("");
     return undefined;
-  }, [assetId, metadataFieldsSig, metadataValuesKey]);
+  }, [assetId, metaSig, metaKey]);
 
-  // ----------------------------------------------------------
-  // Handlers (stable identities so memoized rows don't re-render)
-  // ----------------------------------------------------------
   const handleChange = useCallback((name, value, type) => {
-    setFormData((current) => ({
-      ...current,
+    setFormData((cur) => ({
+      ...cur,
       [name]: type === "number" && value !== "" ? Number(value) : value,
     }));
     setSubmitError("");
   }, []);
 
   const handleMetadataChange = useCallback((name, value, type) => {
-    setMetadataFormData((current) => ({
-      ...current,
+    setMetadataFormData((cur) => ({
+      ...cur,
       [name]: type === "number" && value !== "" ? Number(value) : value,
     }));
     setMetadataError("");
   }, []);
 
-  const handleRelationChange = useCallback(
-    (field, selectedValue, selectedAsset) => {
-      const populated = {};
-
-      if (selectedAsset && field.relation?.populate) {
-        Object.entries(field.relation.populate).forEach(
-          ([targetField, sourcePath]) => {
-            populated[targetField] = getPathValue(selectedAsset, sourcePath);
-          }
-        );
+  const handleRelationChange = useCallback((field, selectedValue, selectedAsset) => {
+    const populated = {};
+    if (selectedAsset && field.relation?.populate) {
+      for (const [target, srcPath] of Object.entries(field.relation.populate)) {
+        populated[target] = getPath(selectedAsset, srcPath);
       }
-
-      // One state update instead of two.
-      setFormData((current) => ({
-        ...current,
-        [field.name]: selectedValue,
-        ...populated,
-      }));
-      setSubmitError("");
-    },
-    []
-  );
+    }
+    setFormData((cur) => ({ ...cur, [field.name]: selectedValue, ...populated }));
+    setSubmitError("");
+  }, []);
 
   const handleFileChange = useCallback((name, selectedFiles, multiple) => {
     const selected = Array.from(selectedFiles || []);
-
-    setFiles((current) => {
-      if (!multiple) return { ...current, [name]: selected.slice(0, 1) };
-
-      // Multiple: add to the existing selection, skipping duplicates.
-      const existing = current[name] || [];
-      const seen = new Set(
-        existing.map((f) => `${f.name}-${f.size}-${f.lastModified}`)
-      );
+    setFiles((cur) => {
+      if (!multiple) return { ...cur, [name]: selected.slice(0, 1) };
+      const existing = cur[name] || [];
+      const seen = new Set(existing.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
       const added = selected.filter(
         (f) => !seen.has(`${f.name}-${f.size}-${f.lastModified}`)
       );
-
-      return { ...current, [name]: [...existing, ...added] };
+      return { ...cur, [name]: [...existing, ...added] };
     });
-
     setSubmitError("");
   }, []);
 
   const handleRemoveFile = useCallback((fieldName, fileIndex) => {
-    setFiles((current) => ({
-      ...current,
-      [fieldName]: (current[fieldName] || []).filter(
-        (_, index) => index !== fileIndex
-      ),
+    setFiles((cur) => ({
+      ...cur,
+      [fieldName]: (cur[fieldName] || []).filter((_, i) => i !== fileIndex),
     }));
   }, []);
 
-  // ----------------------------------------------------------
-  // Derived: computed once per formData change, not 3x per render
-  // ----------------------------------------------------------
   const visibleFields = useMemo(
-    () =>
-      fields.filter(
-        (field) => field.type !== "hidden" && isFieldVisible(field, formData)
-      ),
+    () => fields.filter((f) => f.type !== "hidden" && isVisible(f, formData)),
     [fields, formData]
   );
 
-  // ----------------------------------------------------------
-  // Validation
-  // ----------------------------------------------------------
-  const validateForm = () => {
+  const validateForm = useCallback(() => {
     for (const field of fields) {
-      if (!isFieldVisible(field, formData)) continue;
-
-      const value = formData[field.name];
+      if (!isVisible(field, formData)) continue;
+      const val = formData[field.name];
 
       if (field.required) {
         const empty =
-          value === "" ||
-          value === null ||
-          value === undefined ||
-          (Array.isArray(value) && value.length === 0);
-
+          val === "" ||
+          val === null ||
+          val === undefined ||
+          (Array.isArray(val) && val.length === 0);
         if (empty && !files[field.name]?.length) {
           return `${field.label} is required.`;
         }
       }
 
-      if (typeof value === "number") {
-        if (field.min !== undefined && value < field.min) {
+      if (typeof val === "number") {
+        if (field.min !== undefined && val < field.min)
           return `${field.label} must be at least ${field.min}.`;
-        }
-        if (field.max !== undefined && value > field.max) {
+        if (field.max !== undefined && val > field.max)
           return `${field.label} must not exceed ${field.max}.`;
-        }
       }
 
-      if (typeof value === "string") {
-        if (field.minLength && value.length < field.minLength) {
+      if (typeof val === "string") {
+        if (field.minLength && val.length < field.minLength)
           return `${field.label} must contain at least ${field.minLength} characters.`;
-        }
-        if (field.maxLength && value.length > field.maxLength) {
+        if (field.maxLength && val.length > field.maxLength)
           return `${field.label} must not exceed ${field.maxLength} characters.`;
-        }
-        if (
-          field.pattern &&
-          value !== "" &&
-          !matchesPattern(field.pattern, value)
-        ) {
-          return (
-            field.patternMessage || `${field.label} has an invalid format.`
-          );
-        }
+        if (field.pattern && val !== "" && !matchesPattern(field.pattern, val))
+          return field.patternMessage || `${field.label} has an invalid format.`;
       }
 
       if (typeof field.validate === "function") {
-        const message = field.validate(value, formData);
-        if (message) return message;
+        const msg = field.validate(val, formData);
+        if (msg) return msg;
       }
     }
-
     return null;
-  };
+  }, [fields, formData, files]);
 
-  // ----------------------------------------------------------
-  // Submit
-  // ----------------------------------------------------------
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (submittingRef.current) return; // block double submits
+    if (submittingRef.current) return;
 
     setMetadataError("");
     setSubmitError("");
@@ -1135,59 +898,45 @@ const AssetForm = ({
     }
 
     const parsedMetadata = {};
-
     for (const field of metadataFields) {
-      const value = metadataFormData[field.name];
-
+      const val = metadataFormData[field.name];
       if (field.type === "json") {
         try {
-          parsedMetadata[field.name] = JSON.parse(value || "null");
+          parsedMetadata[field.name] = JSON.parse(val || "null");
         } catch {
           setMetadataError(`Invalid JSON in "${field.label}".`);
           return;
         }
       } else {
-        parsedMetadata[field.name] = value;
+        parsedMetadata[field.name] = val;
       }
     }
 
     submittingRef.current = true;
-
     try {
-      const payload = {
-        ...metadata,
-        ...parsedMetadata,
-        data: { ...formData },
-      };
+      const payload = { ...metadata, ...parsedMetadata, data: { ...formData } };
+      const body = new FormData();
+      body.append("data", JSON.stringify(payload));
 
-      const formDataToSend = new FormData();
-      formDataToSend.append("data", JSON.stringify(payload));
-
-      Object.entries(files).forEach(([fieldName, selectedFiles]) => {
-        selectedFiles?.forEach((file) => formDataToSend.append(fieldName, file));
-      });
+      for (const [fieldName, selectedFiles] of Object.entries(files)) {
+        selectedFiles?.forEach((file) => body.append(fieldName, file));
+      }
 
       let result;
-
       try {
         result = assetId
-          ? await updateAsset(assetId, formDataToSend)
-          : await createAsset(formDataToSend);
+          ? await updateAsset(assetId, body)
+          : await createAsset(body);
       } catch (err) {
-        setSubmitError(getErrorMessage(err));
+        setSubmitError(getErrMsg(err));
         return;
       }
 
-      // The record IS saved at this point. A failure in the follow-up step
-      // (redirect, refresh) must not look like a failed save, or people
-      // retry and create duplicates.
       if (typeof onSuccess === "function") {
         try {
           await onSuccess(result);
         } catch (err) {
-          setSubmitError(
-            `Saved, but the follow-up step failed: ${getErrorMessage(err)}`
-          );
+          setSubmitError(`Saved, but the follow-up step failed: ${getErrMsg(err)}`);
         }
       }
     } finally {
@@ -1195,15 +944,11 @@ const AssetForm = ({
     }
   };
 
-  // ----------------------------------------------------------
-  // UI
-  // ----------------------------------------------------------
   const shownError =
-    submitError ||
-    (error ? error?.response?.data?.error || error?.message || "" : "");
+    submitError || (error ? error?.response?.data?.error || error?.message || "" : "");
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-5">
       {(shownError || error) && (
         <div
           role="alert"
@@ -1214,7 +959,6 @@ const AssetForm = ({
         </div>
       )}
 
-      {/* MAIN FIELDS: two-column grid; full width unless fullWidth === false */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {visibleFields.map((field) => (
           <FieldRow
@@ -1235,13 +979,10 @@ const AssetForm = ({
         ))}
       </div>
 
-      {/* METADATA */}
       {metadataFields.length > 0 && (
         <div className="space-y-5 border-t border-zinc-200 pt-6">
           <div>
-            <h3 className="text-sm font-bold text-zinc-900">
-              Advanced Metadata
-            </h3>
+            <h3 className="text-sm font-bold text-zinc-900">Advanced Metadata</h3>
             <p className="mt-1 text-xs text-zinc-500">
               Configure system-level properties.
             </p>
@@ -1270,7 +1011,6 @@ const AssetForm = ({
         </div>
       )}
 
-      {/* BUTTONS */}
       <div className="flex items-center justify-end gap-3 border-t border-zinc-100 pt-5">
         {onCancel && (
           <button
@@ -1291,7 +1031,6 @@ const AssetForm = ({
           {loading && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           )}
-
           {loading
             ? "Saving..."
             : submitLabel || (assetId ? "Update Record" : "Create Record")}

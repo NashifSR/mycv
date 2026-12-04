@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home as HomeIcon,
@@ -11,19 +11,18 @@ import {
   ChevronDown,
   LogOut,
   User,
-  ShoppingCart,
+  FileText,
   LogIn,
   Menu,
   X,
 } from "lucide-react";
 
 import useAuth from "@/Auth/hooks/useAuth";
-import CartDrawer from "./CartDrawer";
 
 const navItems = [
   { label: "Home", href: "/", icon: HomeIcon },
-  { label: "My CV", href: "/checkmycv", icon: BookOpen },
-  { label: "Plans & Pricing", href: "/packages", icon: Sparkles },
+  { label: "CV Directory", href: "/directory", icon: BookOpen },
+  { label: "Plans", href: "/packages", icon: Sparkles },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
 ];
 
@@ -34,27 +33,15 @@ export default function Navbar() {
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState([]);
 
-  // Sync cart from localStorage safely
+  // Close menus on route change
   useEffect(() => {
-    const syncCart = () => {
-      try {
-        const stored = JSON.parse(localStorage.getItem("cart") || "[]");
-        setCartItems(Array.isArray(stored) ? stored : []);
-      } catch (err) {
-        console.error("Failed to load cart:", err);
-        setCartItems([]);
-      }
-    };
+    setIsMenuOpen(false);
+    setIsMobileNavOpen(false);
+  }, [pathname]);
 
-    syncCart();
-    window.addEventListener("cartUpdated", syncCart);
-    return () => window.removeEventListener("cartUpdated", syncCart);
-  }, []);
-
-  const handleLogout = async () => {
+  // Handle logout with useCallback to avoid re-creating the function
+  const handleLogout = useCallback(async () => {
     try {
       await logout();
       setIsMenuOpen(false);
@@ -63,10 +50,34 @@ export default function Navbar() {
     } catch (error) {
       console.error("Logout failed:", error);
     }
-  };
+  }, [logout, router]);
+
+  // Toggle menu with useCallback
+  const toggleMenu = useCallback(() => {
+    setIsMenuOpen((prev) => !prev);
+  }, []);
+
+  const toggleMobileNav = useCallback(() => {
+    setIsMobileNavOpen((prev) => !prev);
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setIsMenuOpen(false);
+  }, []);
+
+  const closeMobileNav = useCallback(() => {
+    setIsMobileNavOpen(false);
+  }, []);
 
   const displayName = user?.displayName || user?.email?.split("@")[0] || "User";
-  const hasCartItems = cartItems.length > 0;
+
+  // Helper to check if a nav item is active
+  const isNavActive = useCallback(
+    (href) => {
+      return href === "/" ? pathname === "/" : pathname.startsWith(href);
+    },
+    [pathname]
+  );
 
   return (
     <>
@@ -76,7 +87,7 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setIsMobileNavOpen((prev) => !prev)}
+              onClick={toggleMobileNav}
               aria-label="Toggle navigation"
               className="rounded-lg p-2 text-brand-muted transition hover:bg-brand-bg hover:text-brand-dark md:hidden"
             >
@@ -84,11 +95,11 @@ export default function Navbar() {
             </button>
 
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-dark text-sm font-bold text-white shadow-sm">
-                LD
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-dark text-white shadow-sm">
+                <FileText size={18} />
               </div>
               <span className="text-lg font-bold tracking-tight text-brand-dark">
-                LearnDesk <span className="text-brand-primary">LMS</span>
+                CheckMyCV
               </span>
             </Link>
           </div>
@@ -96,8 +107,7 @@ export default function Navbar() {
           {/* Center: Desktop Nav Links */}
           <div className="hidden items-center gap-1 md:flex">
             {navItems.map(({ label, href, icon: Icon }) => {
-              const isActive =
-                href === "/" ? pathname === "/" : pathname.startsWith(href);
+              const isActive = isNavActive(href);
               return (
                 <Link
                   key={href}
@@ -115,29 +125,25 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Right: Cart & Auth */}
+          {/* Right: My Portfolios & Auth */}
           <div className="flex items-center gap-3">
-            {/* Enrollment Cart Button */}
-            <button
-              type="button"
-              onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-2 rounded-xl border border-brand-border bg-brand-bg px-3.5 py-2 text-sm font-medium text-brand-dark shadow-sm transition hover:border-brand-muted/40 hover:bg-brand-card"
-            >
-              <ShoppingCart size={17} className="text-brand-muted" />
-              <span className="hidden sm:inline">Enrollments</span>
-              {hasCartItems && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-white">
-                  {cartItems.length}
-                </span>
-              )}
-            </button>
+            {/* Quick access to My Portfolios (visible when logged in) */}
+            {user && (
+              <Link
+                href="/dashboard/myportfolios"
+                className="relative hidden items-center gap-2 rounded-xl border border-brand-border bg-brand-bg px-3.5 py-2 text-sm font-medium text-brand-dark shadow-sm transition hover:border-brand-muted/40 hover:bg-brand-card sm:flex"
+              >
+                <FileText size={16} className="text-brand-muted" />
+                <span className="hidden sm:inline">My Portfolios</span>
+              </Link>
+            )}
 
             {/* Auth Dropdown or Sign In */}
             {user ? (
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setIsMenuOpen((prev) => !prev)}
+                  onClick={toggleMenu}
                   className="flex items-center gap-2 rounded-xl border border-transparent px-2.5 py-1.5 transition hover:border-brand-border hover:bg-brand-bg"
                 >
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-primary/15 text-xs font-bold uppercase text-brand-primary sm:hidden">
@@ -166,7 +172,7 @@ export default function Navbar() {
                       type="button"
                       aria-label="Close menu"
                       className="fixed inset-0 z-40 cursor-default"
-                      onClick={() => setIsMenuOpen(false)}
+                      onClick={closeMenu}
                     />
                     <div className="absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-2xl border border-brand-border bg-brand-card shadow-xl">
                       <div className="border-b border-brand-border bg-brand-bg/50 px-4 py-3">
@@ -181,15 +187,23 @@ export default function Navbar() {
                       <div className="p-1.5">
                         <Link
                           href="/dashboard"
-                          onClick={() => setIsMenuOpen(false)}
+                          onClick={closeMenu}
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand-dark transition hover:bg-brand-bg hover:text-brand-primary"
                         >
                           <LayoutDashboard size={16} />
-                          My Learning Dashboard
+                          Dashboard
+                        </Link>
+                        <Link
+                          href="/dashboard/myportfolios"
+                          onClick={closeMenu}
+                          className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand-dark transition hover:bg-brand-bg hover:text-brand-primary"
+                        >
+                          <FileText size={16} />
+                          My Portfolios
                         </Link>
                         <Link
                           href="/dashboard/profile"
-                          onClick={() => setIsMenuOpen(false)}
+                          onClick={closeMenu}
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-brand-dark transition hover:bg-brand-bg hover:text-brand-primary"
                         >
                           <User size={16} />
@@ -228,13 +242,12 @@ export default function Navbar() {
           <div className="border-t border-brand-border bg-brand-card px-4 py-3 md:hidden">
             <div className="flex flex-col gap-1">
               {navItems.map(({ label, href, icon: Icon }) => {
-                const isActive =
-                  href === "/" ? pathname === "/" : pathname.startsWith(href);
+                const isActive = isNavActive(href);
                 return (
                   <Link
                     key={href}
                     href={href}
-                    onClick={() => setIsMobileNavOpen(false)}
+                    onClick={closeMobileNav}
                     className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                       isActive
                         ? "bg-brand-primary/10 text-brand-primary font-semibold"
@@ -250,13 +263,6 @@ export default function Navbar() {
           </div>
         )}
       </nav>
-
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cartItems={cartItems}
-        setCartItems={setCartItems}
-      />
     </>
   );
 }
